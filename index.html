@@ -959,6 +959,8 @@
     const SAVE_KEY = 'alley_brawl_account_db';
     const BACKUP_KEY = 'alley_brawl_last_valid_backup';
     const APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'alley-brawl-default';
+    // 주소 끝에 ?authdebug 를 붙이면(예: ...html?authdebug) 로그인 상태를 토스트/콘솔로 확인할 수 있어요.
+    const AUTH_DEBUG = location.search.includes('authdebug') || location.hash.includes('authdebug');
 
     const RARITY = {
       starter:   { name: '기본',   color: '#34d399', cls: 'bg-emerald-500' },
@@ -1343,13 +1345,17 @@
         hint.textContent = 'Firebase Google 계정이 준비되었습니다. 로그인 시 모든 기기에서 트로피·브롤러·스킨이 자동 저장됩니다.';
         onAuthStateChanged(fbAuth, async (user) => {
           currentUser = user;
+          if (AUTH_DEBUG) { console.log('[AB][auth] onAuthStateChanged user =', user); showToast(user ? ('✅ 로그인 감지: ' + (user.displayName || user.email || user.uid)) : '⚠️ onAuthStateChanged: 로그인 안 된 상태', user ? 'emerald' : 'amber'); }
           if (user && (!account.nickname || account.nickname === '동네 파이터') && user.displayName) { account.nickname = user.displayName.slice(0, 14); saveAccount(false); }
           updateAccountUI();
           if (user) await pullCloudAccount(user.uid);
           resolveAuthGate(user);
         });
         // signInWithRedirect로 구글 로그인을 하고 돌아온 경우, 여기서 결과(또는 에러)를 받습니다.
-        getRedirectResult(fbAuth).catch((err) => {
+        getRedirectResult(fbAuth).then((result) => {
+          if (AUTH_DEBUG) { console.log('[AB][auth] getRedirectResult =', result); showToast(result && result.user ? '✅ getRedirectResult: 로그인 성공' : 'ℹ️ getRedirectResult: 결과 없음(새로고침이거나 이미 처리됨)', result && result.user ? 'emerald' : 'sky'); }
+        }).catch((err) => {
+          console.warn('[AB][auth] getRedirectResult error:', err);
           if (err && err.code && err.code !== 'auth/popup-closed-by-user') {
             showToast('구글 로그인 실패: ' + (err.code || err.message), 'rose');
           }
