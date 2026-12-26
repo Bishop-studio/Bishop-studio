@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Bishop Studio</title>
+<style>
+  :root{
+    --bg:#000000; --card:#0a0a0a; --card-hi:#141414;
+    --line:#ffffff2a; --line-hi:#ffffff55;
+    --text:#ffffff; --sub:#9a9a9a;
+    --radius:20px;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; height:100%; }
+  body{
+    font-family:'Noto Sans KR', system-ui, -apple-system, sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    min-height:100%;
+    overflow-x:hidden;
+  }
+  #hub{ padding:28px 18px 60px; max-width:1100px; margin:0 auto; }
+  header.top{ text-align:center; padding:18px 0 34px; }
+  header.top img{
+    max-width:min(420px, 80vw);
+    width:100%;
+    height:auto;
+    display:inline-block;
+  }
+  header.top p{ margin:14px 0 0; color:var(--sub); font-size:15px; }
+  #creditsBtn{
+    margin-top:16px;
+    background:transparent; color:var(--text);
+    border:1px solid var(--line-hi);
+    padding:8px 20px; border-radius:999px;
+    font-size:13px; font-weight:700; letter-spacing:.3px;
+    cursor:pointer;
+    transition:background .18s ease, transform .18s ease;
+  }
+  #creditsBtn:hover{ background:#ffffff14; }
+  #creditsBtn:active{ transform:scale(0.96); }
+
+  #creditsOverlay{
+    position:fixed; inset:0; z-index:80; display:none;
+    align-items:center; justify-content:center;
+    background:#000000b8;
+    padding:20px;
+  }
+  #creditsOverlay.open{ display:flex; }
+  #creditsCard{
+    background:var(--card); border:1px solid var(--line-hi);
+    border-radius:var(--radius);
+    max-width:360px; width:100%;
+    padding:28px 26px 26px;
+    text-align:center;
+    position:relative;
+  }
+  #creditsCard h2{ margin:0 0 18px; font-size:18px; font-weight:800; letter-spacing:.3px; }
+  #creditsCard .line{ font-size:14px; color:var(--text); margin:10px 0; line-height:1.5; }
+  #creditsCard .line b{ color:#fff; }
+  #creditsClose{
+    position:absolute; top:12px; right:14px;
+    background:transparent; border:none; color:var(--sub);
+    font-size:20px; cursor:pointer; line-height:1;
+  }
+  #creditsClose:hover{ color:#fff; }
+
+  #grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(260px, 1fr));
+    gap:22px;
+  }
+  .card{
+    position:relative;
+    background:linear-gradient(160deg, var(--card), var(--card-hi));
+    border-radius:var(--radius);
+    border:1px solid var(--line);
+    padding:0;
+    overflow:hidden;
+    cursor:pointer;
+    transition:transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+    box-shadow:0 10px 24px -12px #00000090;
+  }
+  .card:hover{
+    transform:translateY(-6px) scale(1.012);
+    box-shadow:0 22px 44px -16px #000000cc;
+    border-color:var(--line-hi);
+  }
+  .card:active{ transform:translateY(-2px) scale(0.995); }
+  .thumb{
+    height:150px;
+    position:relative;
+    overflow:hidden;
+    background-color:#000000;
+    background-size:cover;
+    background-position:center;
+    border-bottom:1px solid var(--line);
+  }
+  .thumb::after{
+    content:""; position:absolute; inset:0;
+    background:linear-gradient(180deg, transparent 40%, #00000066);
+  }
+  .card .body{ padding:16px 18px 20px; }
+  .tag{
+    display:inline-block; font-size:11px; font-weight:700; letter-spacing:.4px;
+    color:#000000; background:#ffffff;
+    padding:3px 9px; border-radius:999px; margin-bottom:9px;
+  }
+  .card h3{ margin:0 0 6px; font-size:19px; font-weight:800; }
+  .card p{ margin:0; font-size:13.5px; color:var(--sub); line-height:1.45; }
+  .play{
+    margin-top:14px; display:flex; align-items:center; gap:6px;
+    font-size:13px; font-weight:700; color:var(--text);
+  }
+
+  /* 플레이 화면 */
+  #playView{
+    position:fixed; inset:0; background:#000; display:none;
+    flex-direction:column; z-index:50;
+  }
+  #playView.open{ display:flex; }
+  #playBar{
+    height:52px; min-height:52px; display:flex; align-items:center; gap:10px;
+    padding:0 14px; background:#000000; border-bottom:1px solid var(--line);
+  }
+  #backBtn{
+    display:flex; align-items:center; gap:6px;
+    background:#141414; color:var(--text); border:1px solid var(--line-hi);
+    padding:7px 14px; border-radius:999px; font-size:14px; font-weight:700;
+    cursor:pointer;
+  }
+  #backBtn:active{ transform:scale(0.96); }
+  #playTitle{ font-size:14px; font-weight:700; color:var(--sub); }
+  #gameFrame{ flex:1; width:100%; border:0; background:#000; }
+
+  footer{ text-align:center; color:#555; font-size:12px; padding:30px 0 6px; }
+</style>
+</head>
+<body>
+
+<div id="hub">
+  <header class="top">
+    <img src="logo.png" alt="Bishop Studio" />
+    <p>카드를 눌러서 바로 플레이하세요</p>
+    <div><button id="creditsBtn">크레딧</button></div>
+  </header>
+
+  <div id="grid">
+    <div class="card" data-src="alley-brawl.html" data-title="골목스타즈">
+      <div class="thumb" style="background-image:url('thumb-alley-brawl.jpg')"></div>
+      <div class="body">
+        <span class="tag">3D 액션</span>
+        <h3>골목스타즈</h3>
+        <p>동네 캐릭터들이 팀을 나눠 싸우는 3D 브롤 게임. 구글 로그인으로 클라우드 저장 가능.</p>
+        <div class="play">▶ 플레이하기</div>
+      </div>
+    </div>
+
+    <div class="card" data-src="gta-anyang.html" data-title="호계동 GTA">
+      <div class="thumb" style="background-image:url('thumb-gta-anyang.jpg')"></div>
+      <div class="body">
+        <span class="tag">오픈월드</span>
+        <h3>호계동 GTA</h3>
+        <p>호계동을 배경으로 한 오픈월드 라이프 게임. 상점, 부동산, 튜닝, 멀티플레이까지.</p>
+        <div class="play">▶ 플레이하기</div>
+      </div>
+    </div>
+
+    <div class="card" data-src="convenience-store.html" data-title="말빨 편의점 24시">
+      <div class="thumb" style="background-image:url('thumb-convenience-store.jpg')"></div>
+      <div class="body">
+        <span class="tag">시뮬레이션</span>
+        <h3>말빨 편의점 24시</h3>
+        <p>호계동 야간 편의점 알바. 진상 손님을 내 말빨로 받아쳐서 물리치고, 점장·사장까지 승진하는 3D 게임.</p>
+        <div class="play">▶ 플레이하기</div>
+      </div>
+    </div>
+
+    <div class="card" data-src="chess.html" data-title="체스 한판">
+      <div class="thumb" style="background-image:url('thumb-chess.jpg')"></div>
+      <div class="body">
+        <span class="tag">보드게임</span>
+        <h3>체스 한판</h3>
+        <p>컴퓨터와 난이도별로 겨루거나 친구와 한 화면에서, 또는 방 코드로 온라인 대국까지. 힌트와 무르기 기능 포함.</p>
+        <div class="play">▶ 플레이하기</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>더 많은 게임은 곧 추가됩니다</footer>
+</div>
+
+<div id="creditsOverlay">
+  <div id="creditsCard">
+    <button id="creditsClose" aria-label="닫기">×</button>
+    <h2>CREDITS</h2>
+    <div class="line">Created by <b>Bishop</b></div>
+    <div class="line">Developed by <b>Bishop</b> and <b>Lasen</b></div>
+    <div class="line">Programed by <b>Bishop</b> and <b>Lasen</b></div>
+  </div>
+</div>
+
+<div id="playView">
+  <div id="playBar">
+    <button id="backBtn">← 목록으로</button>
+    <span id="playTitle"></span>
+  </div>
+  <iframe id="gameFrame" src="" allow="autoplay; fullscreen; gamepad" allowfullscreen></iframe>
+</div>
+
+<script>
+  const playView = document.getElementById('playView');
+  const frame = document.getElementById('gameFrame');
+  const titleEl = document.getElementById('playTitle');
+
+  document.querySelectorAll('.card').forEach(card => {
+    card.addEventListener('click', () => {
+      const src = card.getAttribute('data-src');
+      const title = card.getAttribute('data-title');
+      titleEl.textContent = title;
+      frame.src = src;
+      playView.classList.add('open');
+      history.pushState({ game: src }, '', '#' + src);
+    });
+  });
+
+  function closeGame(push){
+    playView.classList.remove('open');
+    frame.src = '';
+    if(push) history.pushState({}, '', location.pathname);
+  }
+
+  document.getElementById('backBtn').addEventListener('click', () => closeGame(true));
+
+  window.addEventListener('popstate', () => {
+    if(!location.hash) closeGame(false);
+  });
+
+  const creditsBtn = document.getElementById('creditsBtn');
+  const creditsOverlay = document.getElementById('creditsOverlay');
+  const creditsClose = document.getElementById('creditsClose');
+
+  creditsBtn.addEventListener('click', () => creditsOverlay.classList.add('open'));
+  creditsClose.addEventListener('click', () => creditsOverlay.classList.remove('open'));
+  creditsOverlay.addEventListener('click', (e) => {
+    if (e.target === creditsOverlay) creditsOverlay.classList.remove('open');
+  });
+</script>
+
+</body>
+</html>
