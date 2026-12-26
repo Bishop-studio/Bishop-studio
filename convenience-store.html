@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>말빨 편의점 24시</title>
+<meta name="claude:search" content="3D 편의점 야간 알바 게임. 진상 손님이 억지를 부리면 내가 직접 타자로 친 말빨로 받아쳐서 물리쳐요. 손님이 내 말에 반응해서 대답하고, 알바에서 매니저·점장으로 승진해 내 가게를 여는 스토리, 친구와 같이 하는 멀티가 있어요.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0f1a;font-family:"Noto Sans KR",system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;z-index:5;pointer-events:none}
+.pill{background:rgba(8,12,22,.72);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:6px 10px;font-weight:700;font-size:13px;backdrop-filter:blur(4px)}
+#tl{left:12px;top:10px;display:flex;flex-direction:column;gap:6px}
+#tr{right:12px;top:10px;display:flex;gap:6px;pointer-events:auto}
+.btn{pointer-events:auto;border:0;border-radius:12px;padding:8px 12px;font:800 13px "Noto Sans KR",sans-serif;color:#111;background:#ffd23f;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.btn.dk{background:#26324a;color:#fff}.btn.rd{background:#ff4a5a;color:#fff}.btn.gr{background:#3ad88a;color:#06210f}.btn.bl{background:#3a8aff;color:#fff}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.btn:disabled{opacity:.45}
+#battle{left:50%;top:10px;transform:translateX(-50%);width:min(440px,60vw);display:none}
+.gbar{height:14px;border-radius:7px;background:rgba(255,255,255,.12);overflow:hidden;position:relative}
+.gfill{height:100%;border-radius:7px;transition:width .35s}
+#bName{font:900 15px "Noto Sans KR";text-align:center;margin-bottom:4px;text-shadow:0 2px 4px #000}
+#bTimer{height:5px;margin-top:4px;border-radius:3px;background:#ffd23f}
+#mental{left:12px;bottom:118px;width:min(240px,40vw);display:none}
+#inbar{left:50%;bottom:12px;transform:translateX(-50%);width:min(760px,96vw);pointer-events:auto;display:none}
+#chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;justify-content:center}
+.chip{pointer-events:auto;border:1px solid rgba(255,255,255,.2);background:rgba(20,28,46,.85);color:#fff;border-radius:16px;padding:6px 10px;font:700 12px "Noto Sans KR";cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#inrow{display:flex;gap:6px}
+#say{flex:1;min-width:0;border:2px solid #ffd23f;background:rgba(8,12,22,.92);color:#fff;border-radius:14px;padding:12px 14px;font:700 16px "Noto Sans KR";outline:none;user-select:text;-webkit-user-select:text}
+#say::placeholder{color:#8a93a8}
+.bub{position:fixed;z-index:4;transform:translate(-50%,-100%);max-width:min(320px,70vw);background:#fff;color:#111;border-radius:16px;padding:9px 12px;font:700 14px/1.45 "Noto Sans KR";box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none;white-space:pre-wrap}
+.bub:after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-8px;border:9px solid transparent;border-top-color:#fff;border-bottom:0}
+.bub.me{background:#ffd23f;transform:translate(-92%,-35%)}.bub.me:after{border-top-color:#ffd23f}
+.bub.angry{background:#ffe2e2;border:2px solid #ff4a5a}.bub.angry:after{border-top-color:#ff4a5a}
+.bub .who{font-size:11px;opacity:.6;display:block;margin-bottom:2px}
+#toast{left:50%;top:22%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center}
+.tst{background:rgba(8,12,22,.86);border-radius:12px;padding:8px 14px;font:700 14px "Noto Sans KR";animation:tin .25s}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}}
+#big{left:0;right:0;top:36%;text-align:center;font:400 clamp(28px,6vw,58px) "Black Han Sans";text-shadow:0 4px 0 #000,0 0 24px rgba(0,0,0,.6);opacity:0;transition:opacity .25s}
+.pop{position:fixed;z-index:6;font:400 34px "Black Han Sans";pointer-events:none;text-shadow:0 3px 0 #000;animation:popu 1.1s forwards}
+@keyframes popu{0%{opacity:0;transform:translate(-50%,0) scale(.6)}15%{opacity:1;transform:translate(-50%,-10px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-70px) scale(1)}}
+#modal{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;pointer-events:auto}
+#mbox{width:min(480px,92vw);max-height:86vh;overflow:auto;background:#141b2c;border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#mbox h2{margin:0 0 8px;font:400 26px "Black Han Sans";color:#ffd23f}
+#mbox p{margin:6px 0;line-height:1.55;font-size:14px}
+#mbox .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#mbox input{width:100%;border:2px solid #3a4560;background:#0b0f1a;color:#fff;border-radius:10px;padding:10px;font:700 15px "Noto Sans KR";user-select:text;-webkit-user-select:text}
+#title{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,rgba(40,60,110,.55),rgba(5,8,16,.92));pointer-events:auto;text-align:center;padding:20px}
+#title h1{margin:0;font:400 clamp(40px,9vw,86px) "Black Han Sans";color:#ffd23f;text-shadow:0 6px 0 #a3420e,0 10px 30px rgba(0,0,0,.6);line-height:1}
+#title .sub{margin:10px 0 22px;font-weight:700;opacity:.85}
+#joy{position:fixed;left:18px;bottom:18px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.18);z-index:5;display:none;touch-action:none}
+#joyK{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.35)}
+#act{position:fixed;right:18px;bottom:26px;width:78px;height:78px;border-radius:50%;z-index:5;display:none;font:900 15px "Noto Sans KR";border:0;background:#ffd23f;color:#111;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+#hint{left:50%;bottom:16px;transform:translateX(-50%);display:none}
+#log{right:12px;top:56px;width:min(300px,42vw);max-height:42vh;overflow:hidden;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.lg{background:rgba(8,12,22,.7);border-radius:10px;padding:4px 8px;font:700 12px "Noto Sans KR";max-width:100%}
+.scan{position:fixed;z-index:6;pointer-events:auto;cursor:pointer}
+#pan{position:fixed;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);display:none;pointer-events:auto;background:#141b2c;border-radius:16px;padding:14px;border:1px solid rgba(255,255,255,.15)}
+@media (max-width:700px){.pill{font-size:12px;padding:5px 8px}#say{font-size:15px;padding:10px}.bub{font-size:13px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="tl" class="hud"></div>
+<div id="tr" class="hud"></div>
+<div id="log" class="hud"></div>
+<div id="battle" class="hud pill"><div id="bName"></div><div class="gbar"><div id="bHp" class="gfill" style="background:linear-gradient(90deg,#ff4a5a,#ff9a3a);width:100%"></div></div><div id="bTimer"></div></div>
+<div id="mental" class="hud pill"><div style="font-size:12px;margin-bottom:3px">🧠 내 멘탈 <span id="mTxt"></span></div><div class="gbar"><div id="mHp" class="gfill" style="background:linear-gradient(90deg,#3a8aff,#7ad8ff);width:100%"></div></div></div>
+<div id="inbar" class="hud"><div id="chips"></div><div id="inrow"><input id="say" maxlength="120" autocomplete="off" placeholder="말빨 입력… (엔터로 날리기)"><button class="btn" id="sayBtn">🗯 날리기</button><button class="btn dk" id="bossBtn" title="사장님 호출">📞</button></div></div>
+<div id="toast" class="hud"></div>
+<div id="big" class="hud"></div>
+<div id="hint" class="hud pill"></div>
+<div id="pan"></div>
+<div id="joy"><div id="joyK"></div></div><button id="act">E</button>
+<div id="modal"><div id="mbox"></div></div>
+<div id="title"></div>
+<script>
+/* ===== core: 엔진 · 입력 · UI · 소리 · 저장 ===== */
+const $=id=>document.getElementById(id);
+const PI=Math.PI,TAU=PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&innerWidth<1000);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}}};
+function cnv(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]}
+
+/* --- 렌더러 --- */
+const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,isTouch?1.5:2));renderer.setSize(innerWidth,innerHeight);
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1224);scene.fog=new THREE.Fog(0x0b1224,30,90);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,200);camera.position.set(2,3,-6);
+addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
+const BOX=new THREE.BoxGeometry(1,1,1),SPH=new THREE.SphereGeometry(1,16,12),CYL=new THREE.CylinderGeometry(1,1,1,16);
+const MC={};function mat(c,o){const k=c+'|'+(o?JSON.stringify(o):'');return MC[k]||(MC[k]=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7},o||{})))}
+const GC={};function glow(c){return GC[c]||(GC[c]=new THREE.MeshBasicMaterial({color:c,toneMapped:false}))}
+function box(G,x,y,z,w,h,d,m,sh){const o=new THREE.Mesh(BOX,typeof m==='number'?mat(m):m);o.scale.set(w,h,d);o.position.set(x,y,z);if(sh!==false){o.castShadow=true;o.receiveShadow=true}G.add(o);return o}
+function labelTex(t,o={}){const w=o.w||512,h=o.h||128;const[c,g]=cnv(w,h);if(o.bg!=='none'){g.fillStyle=o.bg||'#1d2a3a';g.fillRect(0,0,w,h)}g.fillStyle=o.fg||'#fff';g.font=`${o.wt||900} ${o.fs||Math.round(h*.52)}px ${o.font||'"Noto Sans KR",sans-serif'}`;g.textAlign='center';g.textBaseline='middle';if(o.glow){g.shadowColor=o.fg||'#fff';g.shadowBlur=18}
+ let fs=o.fs||Math.round(h*.52);while(g.measureText(t).width>w*.92&&fs>10){fs-=2;g.font=`${o.wt||900} ${fs}px ${o.font||'"Noto Sans KR",sans-serif'}`}g.fillText(t,w/2,h/2+2);const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;tx.anisotropy=4;return tx}
+function sign(t,pw,ph,o={}){const w=clamp(Math.round(128*pw/ph),64,1024);const m=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),new THREE.MeshBasicMaterial({map:labelTex(t,{...o,w,h:128}),transparent:o.bg==='none',toneMapped:false}));return m}
+
+/* --- 입력 --- */
+const keys=new Set(),pressed=new Set();let typing=false;
+addEventListener('keydown',e=>{if(typing&&e.target&&e.target.tagName==='INPUT')return;if(e.target&&e.target.tagName==='INPUT')return;keys.add(e.code);if(e.code==='KeyE'||e.code==='Space')pressed.add('act');if(e.code==='Enter')pressed.add('enter')});
+addEventListener('keyup',e=>keys.delete(e.code));
+const JOY={x:0,y:0,id:null};
+(()=>{const J=$('joy'),K=$('joyK');const mv=t=>{const r=J.getBoundingClientRect();let dx=t.clientX-(r.left+60),dy=t.clientY-(r.top+60);const d=Math.hypot(dx,dy);if(d>45){dx*=45/d;dy*=45/d}K.style.left=35+dx+'px';K.style.top=35+dy+'px';JOY.x=dx/45;JOY.y=dy/45};
+ J.addEventListener('touchstart',e=>{e.preventDefault();JOY.id=e.changedTouches[0].identifier;mv(e.changedTouches[0])},{passive:false});
+ J.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===JOY.id)mv(t)},{passive:false});
+ const end=e=>{for(const t of e.changedTouches)if(t.identifier===JOY.id){JOY.id=null;JOY.x=JOY.y=0;K.style.left='35px';K.style.top='35px'}};J.addEventListener('touchend',end);J.addEventListener('touchcancel',end);
+ $('act').addEventListener('touchstart',e=>{e.preventDefault();pressed.add('act')},{passive:false});$('act').addEventListener('click',()=>pressed.add('act'))})();
+
+/* --- UI --- */
+function toast(t,ms=2600){const d=document.createElement('div');d.className='tst';d.textContent=t;$('toast').appendChild(d);setTimeout(()=>d.remove(),ms);while($('toast').children.length>4)$('toast').firstChild.remove()}
+let bigT=0;function big(t,s=1.6){const b=$('big');b.textContent=t;b.style.opacity=1;clearTimeout(bigT);bigT=setTimeout(()=>b.style.opacity=0,s*1000)}
+function logLine(t){const d=document.createElement('div');d.className='lg';d.textContent=t;$('log').prepend(d);while($('log').children.length>6)$('log').lastChild.remove();setTimeout(()=>{d.style.transition='opacity 1s';d.style.opacity=0;setTimeout(()=>d.remove(),1000)},9000)}
+let modalOpen=false,modalCb=null;
+function modal(html,btns,o={}){const M=$('modal'),B=$('mbox');B.innerHTML=html+(btns&&btns.length?`<div class="row">${btns.map((b,i)=>`<button class="btn ${b[2]||''}" data-i="${i}">${esc(b[0])}</button>`).join('')}</div>`:'');M.style.display='flex';modalOpen=true;
+ B.querySelectorAll('[data-i]').forEach(el=>el.onclick=()=>{const b=btns[+el.dataset.i];if(!b[3])closeModal();b[1]&&b[1]()});if(o.focus){const i=B.querySelector('input');if(i)setTimeout(()=>i.focus(),50)}}
+function closeModal(){$('modal').style.display='none';modalOpen=false}
+function popAt(x,y,t,col){const d=document.createElement('div');d.className='pop';d.style.left=x+'px';d.style.top=y+'px';d.style.color=col||'#fff';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1150)}
+const V=new THREE.Vector3();function toScreen(p){V.copy(p).project(camera);return{x:(V.x*.5+.5)*innerWidth,y:(-V.y*.5+.5)*innerHeight,on:V.z<1&&V.z>-1}}
+let shakeT=0;function shake(s=.35){shakeT=Math.max(shakeT,s)}
+
+/* --- 소리 (WebAudio 삑삑) --- */
+let AC=null;function ac(){if(!AC)try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(_){}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,d=.1,v=.08,type='sine',t0=0){const a=ac();if(!a||store.get('cvs_mute',0))return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,a.currentTime+t0);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+t0+d);o.connect(g);g.connect(a.destination);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+d+.02)}
+const SFX={door:()=>{tone(988,.25,.07,'sine');tone(784,.35,.07,'sine',.22)},scan:()=>tone(1760,.06,.05,'square'),hit:()=>{tone(220,.12,.12,'sawtooth');tone(160,.15,.1,'square',.05)},crit:()=>{tone(523,.08,.1,'square');tone(784,.08,.1,'square',.08);tone(1047,.25,.12,'square',.16)},
+ hurt:()=>tone(110,.25,.12,'sawtooth'),win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.18,.09,'triangle',i*.11)),lose:()=>[392,330,262].forEach((f,i)=>tone(f,.3,.09,'triangle',i*.16)),coin:()=>{tone(1318,.07,.07,'square');tone(1760,.15,.07,'square',.07)},type:()=>tone(1200+Math.random()*300,.02,.02,'square')};
+addEventListener('pointerdown',()=>ac(),{once:true});
+
+/* ===== world: 3D 편의점 · 바깥 거리 · 사람 모델 · 말풍선 ===== */
+const W={G:new THREE.Group(),door:[],doorOpen:0,lights:[],sign:null,people:[],regs:[{x:1,z:-2.55,cz:-.55},{x:4.2,z:-2.55,cz:-.55}],ext:{}};
+scene.add(W.G);
+function tileTex(a,b,n=8,line='#c8ccd2'){const[c,g]=cnv(256,256);const s=256/n;for(let i=0;i<n;i++)for(let j=0;j<n;j++){g.fillStyle=(i+j)%2?a:b;g.fillRect(i*s,j*s,s,s)}g.strokeStyle=line;g.lineWidth=2;for(let i=0;i<=n;i++){g.beginPath();g.moveTo(i*s,0);g.lineTo(i*s,256);g.stroke();g.beginPath();g.moveTo(0,i*s);g.lineTo(256,i*s);g.stroke()}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;return t}
+function noiseTex(base,amt,n=256){const[c,g]=cnv(n,n);g.fillStyle=base;g.fillRect(0,0,n,n);const id=g.getImageData(0,0,n,n);for(let i=0;i<id.data.length;i+=4){const v=(Math.random()-.5)*amt;id.data[i]+=v;id.data[i+1]+=v;id.data[i+2]+=v}g.putImageData(id,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;return t}
+function cigTex(){const[c,g]=cnv(1024,512);g.fillStyle='#1a1d22';g.fillRect(0,0,1024,512);const cols=['#e8e8ea','#2a4a8a','#c8302a','#1a1a1a','#d8b03a','#3a8a5a','#8a3ad8','#f2f2f2','#5a7a9a','#e87a2a'];let n=1;for(let r=0;r<4;r++)for(let k=0;k<12;k++){const x=10+k*84,y=12+r*124;g.fillStyle=cols[(k*3+r*7)%cols.length];g.fillRect(x,y,70,92);g.fillStyle='rgba(255,255,255,.85)';g.fillRect(x+8,y+38,54,16);g.fillStyle='#111';g.font='900 22px sans-serif';g.textAlign='center';g.fillText(String(n),x+35,y+117);g.fillStyle='#ffd23f';g.fillRect(x,y+98,70,4);n++}const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
+function winTex(){const[c,g]=cnv(256,512);g.fillStyle='#1c2230';g.fillRect(0,0,256,512);for(let y=0;y<16;y++)for(let x=0;x<6;x++){const on=Math.random()<.45;g.fillStyle=on?(Math.random()<.5?'#ffd89a':'#cfe6ff'):'#0d111a';g.fillRect(12+x*40,14+y*31,26,18)}const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
+
+function buildWorld(){const G=W.G;
+ /* 조명 */
+ scene.add(new THREE.HemisphereLight(0xdfe8ff,0x40362c,.55));const amb=new THREE.AmbientLight(0xffffff,.22);scene.add(amb);
+ const sun=new THREE.DirectionalLight(0xffffff,.55);sun.position.set(3,12,4);sun.target.position.set(0,0,1);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-11;sc.right=11;sc.top=11;sc.bottom=-11;sc.near=1;sc.far=30;sun.shadow.normalBias=.03;scene.add(sun,sun.target);
+ for(const[x,z]of[[-4.5,-2],[2.5,-2],[-4.5,4.5],[2.5,4.5]]){const L=new THREE.PointLight(0xf4f8ff,.55,14,1.6);L.position.set(x,3.2,z);scene.add(L);W.lights.push(L)}
+ /* 바닥 · 벽 · 천장 */
+ const ft=tileTex('#e6e8ec','#d9dce2',8);ft.repeat.set(4,3.5);const fl=new THREE.Mesh(new THREE.PlaneGeometry(16,14),new THREE.MeshStandardMaterial({map:ft,roughness:.32,metalness:.05}));fl.rotation.x=-PI/2;fl.position.set(0,0,1);fl.receiveShadow=true;G.add(fl);
+ const wm=mat(0xf0f0ec,{roughness:.9});box(G,0,1.7,-6.05,16,3.4,.1,wm,false);box(G,-8.05,1.7,1,.1,3.4,14,wm,false);box(G,8.05,1.7,1,.1,3.4,14,wm,false);
+ const ce=new THREE.Mesh(new THREE.PlaneGeometry(16,14),mat(0xf6f6f6,{roughness:1}));ce.rotation.x=PI/2;ce.position.set(0,3.4,1);G.add(ce);
+ for(let x=-6;x<=6;x+=3)for(let z=-4;z<=6;z+=3.4)box(G,x,3.38,z,1.8,.04,.35,glow(0xffffff),false);
+ box(G,0,3.0,-6,16,.8,.12,mat(0x1d8a4a),false);const bs=sign('호계 24 · 오늘도 친절하게 😊',7,.7,{bg:'#1d8a4a'});bs.position.set(0,3,-5.93);G.add(bs);
+ /* 앞 유리 + 자동문 */
+ const glassM=new THREE.MeshStandardMaterial({color:0xaad4ee,transparent:true,opacity:.18,roughness:.05,metalness:.3});
+ for(const[x0,x1]of[[-8,3.6],[6.4,8]]){const w=x1-x0;const g=new THREE.Mesh(BOX,glassM);g.scale.set(w,3,.06);g.position.set((x0+x1)/2,1.6,8);G.add(g);for(let x=x0;x<=x1+.01;x+=w/Math.max(1,Math.round(w/2.2)))box(G,x,1.7,8,.1,3.4,.12,mat(0x8e959c,{metalness:.7,roughness:.3}),false)}
+ box(G,0,3.2,8,16,.4,.16,mat(0x8e959c,{metalness:.7,roughness:.3}),false);
+ for(const s of[-1,1]){const d=new THREE.Mesh(BOX,glassM);d.scale.set(1.4,2.8,.05);d.position.set(5+s*.7,1.45,8);G.add(d);const fr=box(G,5+s*.7,1.45,8.03,1.42,2.82,.02,new THREE.MeshStandardMaterial({color:0x8e959c,wireframe:true}),false);W.door.push({m:d,f:fr,s})}
+ const mt=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.4),mat(0x3a3a3a));mt.rotation.x=-PI/2;mt.position.set(5,.01,7.2);G.add(mt);
+ /* 카운터 · 포스 · 담배장 · 커피머신 */
+ box(G,2.2,.5,-1.5,7,1,1,mat(0xf2f2f0,{roughness:.5}));box(G,2.2,1.02,-1.5,7.1,.05,1.15,mat(0x2a2d33,{roughness:.35}));box(G,-1.3,.5,-3.6,.9,1,4.2,mat(0xf2f2f0));
+ for(const R of W.regs){box(G,R.x,1.3,-1.75,.5,.36,.06,mat(0x111111));const scr=new THREE.Mesh(new THREE.PlaneGeometry(.44,.3),glow(0x3a8aff));scr.position.set(R.x,1.3,-1.715);G.add(scr);box(G,R.x,1.12,-1.75,.08,.16,.08,mat(0x222222));box(G,R.x+.5,1.09,-1.4,.22,.06,.3,mat(0x222222));const sc=box(G,R.x-.45,1.08,-1.35,.3,.06,.3,mat(0x1a1a1a));const lz=new THREE.Mesh(new THREE.PlaneGeometry(.22,.22),glow(0xff2a2a));lz.rotation.x=-PI/2;lz.position.set(R.x-.45,1.115,-1.35);G.add(lz)}
+ const cw=new THREE.Mesh(new THREE.PlaneGeometry(6.6,2.2),new THREE.MeshBasicMaterial({map:cigTex(),toneMapped:false}));cw.position.set(2.2,1.9,-5.92);G.add(cw);box(G,2.2,.5,-5.6,7,1,.8,mat(0xe8e8e4));box(G,2.2,3.05,-5.8,7,.1,.4,mat(0x2a2d33));
+ box(G,-.4,1.4,-5.55,.7,.8,.5,mat(0x2a2a2a));box(G,-.4,1.1,-5.3,.3,.05,.15,glow(0xff8a2a),false);
+ const hb=box(G,.2,1.25,-1.6,.7,.4,.45,new THREE.MeshStandardMaterial({color:0xffa04a,emissive:0x8a3a0a,emissiveIntensity:.6,transparent:true,opacity:.85}));
+ /* 진열대 · 냉장고 */
+ const prodCols=[0xd8302a,0x2a6ad8,0xffd23f,0x3aa85a,0xff7a2a,0x8a3ad8,0xf2f2f2,0x2ac8d8,0xe85aa0,0x8a5a3a];const pm=[];
+ for(const gx of[-5.4,-2.8]){box(G,gx,.75,3.8,.9,1.5,4.6,mat(0xdfe2e6));for(const lv of[.35,.75,1.15,1.5])box(G,gx,lv,3.8,1.2,.04,4.6,mat(0xbfc4ca),false);for(const s of[-1,1])for(const lv of[.4,.8,1.2])for(let z=1.7;z<5.9;z+=.26){if(Math.random()<.08)continue;pm.push([gx+s*.48,lv+.12,z,.18,.22+Math.random()*.08,.2,prodCols[Math.floor(Math.random()*prodCols.length)]])}}
+ const pg=new THREE.InstancedMesh(BOX,new THREE.MeshStandardMaterial({roughness:.55}),pm.length);const o3=new THREE.Object3D(),cl=new THREE.Color();pm.forEach((p,i)=>{o3.position.set(p[0],p[1],p[2]);o3.scale.set(p[3],p[4],p[5]);o3.updateMatrix();pg.setMatrixAt(i,o3.matrix);pg.setColorAt(i,cl.setHex(p[6]))});pg.castShadow=true;G.add(pg);
+ for(let i=0;i<6;i++){const z=-4.6+i*1.9;box(G,-7.5,1.2,z,1,2.4,1.8,mat(0x2a2d33));const inn=new THREE.Mesh(new THREE.PlaneGeometry(1.6,2),new THREE.MeshBasicMaterial({map:fridgeTex(i),toneMapped:false}));inn.position.set(-6.99,1.2,z);inn.rotation.y=PI/2;G.add(inn);const gl=new THREE.Mesh(new THREE.PlaneGeometry(1.7,2.2),new THREE.MeshStandardMaterial({color:0xcfe8ff,transparent:true,opacity:.12,roughness:.05,metalness:.6}));gl.position.set(-6.97,1.2,z);gl.rotation.y=PI/2;G.add(gl)}
+ const fl2=new THREE.PointLight(0xbfe8ff,.35,6);fl2.position.set(-6.5,2,0);scene.add(fl2);
+ box(G,2.2,.45,5.6,2.4,.9,1,mat(0xf2f2f4));const fz=new THREE.Mesh(new THREE.PlaneGeometry(2.3,.9),new THREE.MeshBasicMaterial({map:fridgeTex(9),toneMapped:false}));fz.rotation.x=-PI/2;fz.position.set(2.2,.91,5.6);G.add(fz);
+ box(G,7.4,.6,2,.8,1.2,.8,mat(0xe8e8e8));box(G,7.4,1.3,2,.5,.3,.5,mat(0x444444));box(G,7.5,.9,5.6,.7,1.8,.9,mat(0x3a4a6a));const atm=new THREE.Mesh(new THREE.PlaneGeometry(.4,.3),glow(0x3ad8ff));atm.position.set(7.14,1.3,5.6);atm.rotation.y=-PI/2;G.add(atm);
+ box(G,-4.5,1.05,7.45,6.8,.06,.6,mat(0xd8c8a8));for(let x=-7.4;x<=-1.6;x+=1.2){box(G,x,.36,6.8,.36,.72,.36,mat(0x2a2a2a))}
+ const pop=sign('🍙 삼각김밥 1+1  ·  🥤 음료 2+1',3.6,.5,{bg:'#e8302a'});pop.position.set(-4.1,2.2,3.8);pop.rotation.y=PI/2;G.add(pop);
+ /* 바깥: 인도 · 도로 · 파라솔 테이블 · 가로등 · 건너편 건물 */
+ const sw=new THREE.Mesh(new THREE.PlaneGeometry(60,5),new THREE.MeshStandardMaterial({map:Object.assign(tileTex('#8a8e94','#7e8288',6,'#6a6e74'),{repeat:new THREE.Vector2(15,1.2)}),roughness:.8}));sw.rotation.x=-PI/2;sw.position.set(0,.005,10.6);sw.receiveShadow=true;G.add(sw);
+ const rd=new THREE.Mesh(new THREE.PlaneGeometry(80,11),new THREE.MeshStandardMaterial({map:Object.assign(noiseTex('#2c2f34',26),{repeat:new THREE.Vector2(20,3)}),roughness:.55,metalness:.1}));rd.rotation.x=-PI/2;rd.position.set(0,0,18.5);rd.receiveShadow=true;G.add(rd);
+ for(let x=-38;x<40;x+=5)box(G,x,.01,18.5,2.6,.01,.18,glow(0xf2f2f2),false);box(G,0,.06,13.1,80,.12,.25,mat(0x9a9a9a),false);
+ const umb=[];for(const x of[-5.5,-2.6]){box(G,x,.72,10.4,1.4,.06,1.4,mat(0x2a6ad8));box(G,x,.36,10.4,.08,.72,.08,mat(0x888888),false);const u=new THREE.Mesh(new THREE.ConeGeometry(1.6,.6,10,1,true),new THREE.MeshStandardMaterial({color:x<-4?0xd8302a:0x3aa85a,side:THREE.DoubleSide}));u.position.set(x,2.5,10.4);G.add(u);box(G,x,1.5,10.4,.05,2,.05,mat(0xdddddd),false);for(const s of[-1,1])box(G,x+s*.95,.3,10.4,.4,.6,.4,mat(0x2a6ad8))}
+ for(const x of[-12,0,12]){box(G,x,2.5,12.6,.14,5,.14,mat(0x555a60),false);box(G,x,5,12.2,.2,.1,.9,mat(0x555a60),false);const h=box(G,x,4.9,11.8,.5,.12,.3,glow(0xffe7b0),false);const L=new THREE.PointLight(0xffd8a0,.6,12,1.8);L.position.set(x,4.6,11.8);scene.add(L)}
+ const wt=winTex();for(let i=0;i<7;i++){const w=7+Math.random()*4,h=10+Math.random()*16,x=-30+i*9.5;const b=new THREE.Mesh(BOX,[mat(0x2a2f3a),mat(0x2a2f3a),mat(0x1a1e26),mat(0x1a1e26),new THREE.MeshBasicMaterial({map:wt,toneMapped:false}),mat(0x2a2f3a)]);b.scale.set(w,h,6);b.position.set(x,h/2,28);G.add(b);const s=sign(pick(['치킨','PC방','노래방','약국','부동산','분식','세탁','미용실']),3,.7,{bg:pick(['#c8302a','#2a6ad8','#8a3ad8','#d8902a'])});s.position.set(x,4,24.95);s.rotation.y=PI;G.add(s)}
+ /* 가게 외관 간판 · 차양 */
+ box(G,0,4.1,8.4,16.2,1.4,.5,mat(0x1d8a4a));W.sign=sign('호계 24 · 24시 편의점',10,1,{bg:'#1d8a4a'});W.sign.position.set(0,4.1,8.66);G.add(W.sign);box(G,0,3.5,8.3,16.2,.1,.4,glow(0xffd23f),false);
+
+ const sc2=new THREE.Group();sc2.position.set(-9.5,0,11.6);G.add(sc2);box(sc2,0,.45,0,.5,.5,1.4,mat(0xd8302a));box(sc2,0,.9,-.5,.3,.6,.2,mat(0x333333));box(sc2,0,.85,.5,.7,.5,.7,mat(0xf2f2f2));for(const z of[-.55,.55]){const w=new THREE.Mesh(CYL,mat(0x111111));w.scale.set(.28,.12,.28);w.rotation.z=PI/2;w.position.set(0,.28,z);sc2.add(w)}
+}
+function fridgeTex(seed){const[c,g]=cnv(256,320);g.fillStyle='#e8f4ff';g.fillRect(0,0,256,320);const cols=['#d8302a','#2a6ad8','#3aa85a','#ffd23f','#f2f2f2','#ff7a2a','#1a1a1a','#8a3ad8'];for(let r=0;r<5;r++){g.fillStyle='#b8c8d8';g.fillRect(0,58+r*64,256,6);for(let k=0;k<9;k++){g.fillStyle=cols[(k+r*3+seed)%cols.length];const w=20,h=44;g.fillRect(8+k*27,12+r*64,w,h);g.fillStyle='rgba(255,255,255,.5)';g.fillRect(10+k*27,20+r*64,5,28)}}const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
+function doorTick(dt){let near=false;for(const P of W.people)if(Math.hypot(P.g.position.x-5,P.g.position.z-8)<2.4)near=true;W.doorOpen=clamp(W.doorOpen+(near?dt*3:-dt*2),0,1);for(const d of W.door){d.m.position.x=5+d.s*(.7+W.doorOpen*1.3);d.f.position.x=d.m.position.x}}
+function setStoreName(nm){const m=W.sign.material;m.map=labelTex(nm+' · 24시 편의점',{w:1280,h:128,bg:'#1d8a4a'});m.needsUpdate=true}
+
+/* ---------- 사람 ---------- */
+function mkPerson(o={}){const g=new THREE.Group();const sk=new THREE.MeshStandardMaterial({color:o.skin??0xf1c9a5,roughness:.6});const top=mat(o.top??0x3a5a8a),bot=mat(o.bottom??0x2a2d36),shoe=mat(o.shoe??0x1a1a1a);
+ const s=o.kid?.72:o.big?1.08:1;const fat=o.fat?1.25:1;g.scale.setScalar(s);
+ const hip=new THREE.Group();hip.position.y=.9;g.add(hip);
+ const torso=new THREE.Mesh(CYL,top);torso.scale.set(.26*fat,.62,.18*fat);torso.position.y=.36;torso.castShadow=true;hip.add(torso);
+ const chest=new THREE.Mesh(SPH,top);chest.scale.set(.27*fat,.14,.19*fat);chest.position.y=.66;hip.add(chest);
+ if(o.vest){const v=new THREE.Mesh(CYL,mat(o.vest));v.scale.set(.275*fat,.5,.195*fat);v.position.y=.4;hip.add(v);const tag=new THREE.Mesh(new THREE.PlaneGeometry(.12,.05),glow(0xffffff));tag.position.set(.1,.52,.2);hip.add(tag)}
+ const neck=new THREE.Mesh(CYL,sk);neck.scale.set(.07,.1,.07);neck.position.y=.79;hip.add(neck);
+ const head=new THREE.Group();head.position.y=1.0;hip.add(head);const hd=new THREE.Mesh(SPH,sk);hd.scale.set(.17,.2,.18);hd.castShadow=true;head.add(hd);
+ const eyeM=mat(0x111111,{roughness:.3});const eyes=[],brows=[];for(const x of[-.065,.065]){const e=new THREE.Mesh(SPH,eyeM);e.scale.set(.022,.028,.012);e.position.set(x,.03,.165);head.add(e);eyes.push(e);const b=new THREE.Mesh(BOX,mat(o.hairCol??0x1a1410));b.scale.set(.06,.014,.01);b.position.set(x,.085,.17);head.add(b);brows.push(b)}
+ const mouth=new THREE.Mesh(BOX,mat(0x8a2a2a));mouth.scale.set(.06,.012,.01);mouth.position.set(0,-.08,.168);head.add(mouth);
+ const nose=new THREE.Mesh(SPH,sk);nose.scale.set(.02,.03,.025);nose.position.set(0,-.02,.18);head.add(nose);
+ const hc=mat(o.hairCol??0x1a1410,{roughness:.8});const hs=o.hair||'short';
+ if(hs==='short'||hs==='long'||hs==='perm'){const h=new THREE.Mesh(SPH,hc);h.scale.set(.18,.13,.19);h.position.set(0,.09,-.01);head.add(h)}
+ if(hs==='long'){const h=new THREE.Mesh(BOX,hc);h.scale.set(.34,.34,.12);h.position.set(0,-.08,-.1);head.add(h)}
+ if(hs==='perm'){for(let i=0;i<9;i++){const a=i/9*TAU;const h=new THREE.Mesh(SPH,hc);h.scale.setScalar(.07);h.position.set(Math.cos(a)*.15,.1+Math.sin(i)*.03,Math.sin(a)*.15-.02);head.add(h)}}
+ if(hs==='bald'){const h=new THREE.Mesh(SPH,hc);h.scale.set(.18,.08,.19);h.position.set(0,-.02,-.04);head.add(h)}
+ if(hs==='cap'||o.cap){const c=new THREE.Mesh(SPH,mat(o.capCol??0x1a1a1a));c.scale.set(.185,.11,.195);c.position.set(0,.1,0);head.add(c);const b=new THREE.Mesh(BOX,mat(o.capCol??0x1a1a1a));b.scale.set(.2,.02,.14);b.position.set(0,.06,.2);head.add(b)}
+ if(o.glasses){for(const x of[-.065,.065]){const r=new THREE.Mesh(new THREE.TorusGeometry(.035,.007,6,14),mat(0x111111));r.position.set(x,.03,.175);head.add(r)}}
+ if(o.mask){const m=new THREE.Mesh(BOX,mat(0xf2f2f2));m.scale.set(.2,.09,.04);m.position.set(0,-.06,.16);head.add(m)}
+ const limb=(x,y,len,m,w)=>{const p=new THREE.Group();p.position.set(x,y,0);const u=new THREE.Mesh(CYL,m);u.scale.set(w,len,w);u.position.y=-len/2;u.castShadow=true;p.add(u);return p};
+ const armL=limb(-.3*fat,.68,.62,top,.065),armR=limb(.3*fat,.68,.62,top,.065);hip.add(armL,armR);for(const a of[armL,armR]){const h=new THREE.Mesh(SPH,sk);h.scale.setScalar(.06);h.position.y=-.65;a.add(h)}
+ const legL=limb(-.11*fat,0,.86,bot,.085),legR=limb(.11*fat,0,.86,bot,.085);hip.add(legL,legR);for(const l of[legL,legR]){const f=new THREE.Mesh(BOX,shoe);f.scale.set(.12,.08,.24);f.position.set(0,-.88,.05);l.add(f)}
+ if(o.prop==='phone'){const p=new THREE.Mesh(BOX,mat(0x111111));p.scale.set(.07,.14,.02);p.position.set(0,-.62,.08);armR.add(p);armR.rotation.x=-1.2}
+ if(o.prop==='can'){const p=new THREE.Mesh(CYL,mat(0x3a8a3a,{metalness:.7}));p.scale.set(.04,.12,.04);p.position.set(0,-.66,.04);armR.add(p)}
+ if(o.prop==='bag'){const p=new THREE.Mesh(BOX,mat(0xc8a070));p.scale.set(.3,.25,.12);p.position.set(0,-.7,0);armL.add(p)}
+ const P={g,hip,head,hd,eyes,brows,mouth,armL,armR,legL,legR,sk,skin0:new THREE.Color(o.skin??0xf1c9a5),mood:'calm',talkT:0,ph:Math.random()*9,spd:0,tgt:null,path:[],red:0,o,sweat:null};
+ g.traverse(m=>{if(m.isMesh)m.castShadow=true});W.people.push(P);W.G.add(g);return P}
+function rmPerson(P){W.G.remove(P.g);W.people.splice(W.people.indexOf(P),1);if(P.bub){P.bub.remove();P.bub=null}}
+function setMood(P,m){P.mood=m}
+function personTick(P,dt){P.ph+=dt;const t=P.ph;
+ /* 이동 */
+ if(P.path.length){const q=P.path[0];const dx=q[0]-P.g.position.x,dz=q[1]-P.g.position.z;const d=Math.hypot(dx,dz);const sp=(P.speed||1.6)*(P.mood==='drunk'?.6:1);if(d<.08){P.path.shift();if(!P.path.length&&P.onArrive){const f=P.onArrive;P.onArrive=null;f()}}else{const st=Math.min(d,sp*dt);P.g.position.x+=dx/d*st;P.g.position.z+=dz/d*st;const want=Math.atan2(dx,dz);P.g.rotation.y+=((want-P.g.rotation.y+PI*3)%TAU-PI)*Math.min(1,dt*10)}P.spd=d<.08?0:sp}else P.spd=0;
+ if(P.face!==undefined&&!P.path.length){P.g.rotation.y+=((P.face-P.g.rotation.y+PI*3)%TAU-PI)*Math.min(1,dt*6)}
+ /* 걷기 */
+ const w=P.spd>.1?Math.sin(t*8.5)*.55:0;P.legL.rotation.x=w;P.legR.rotation.x=-w;if(!(P.o.prop==='phone'))P.armL.rotation.x=-w*.8;P.armR.rotation.x=P.o.prop==='phone'?-1.2:w*.8;P.hip.position.y=.9+(P.spd>.1?Math.abs(Math.sin(t*8.5))*.04:0);
+ /* 표정 */
+ const m=P.mood;const ang=m==='angry'||m==='rage',sad=m==='sad'||m==='lose';P.brows[0].rotation.z=ang?-.45:sad?.35:m==='smug'?-.15:0;P.brows[1].rotation.z=ang?.45:sad?-.35:m==='smug'?.25:0;
+ for(const e of P.eyes)e.scale.y=m==='shock'?.042:m==='drunk'?.008:m==='happy'?.01:.028;
+ P.talkT=Math.max(0,P.talkT-dt);const open=P.talkT>0?(.02+Math.abs(Math.sin(t*16))*.05):m==='shock'?.06:.012;P.mouth.scale.y=open;P.mouth.scale.x=m==='happy'||m==='smug'?.09:m==='sad'||m==='lose'?.05:.06;
+ const redT=m==='rage'?1:m==='angry'?.55:m==='drunk'?.5:0;P.red=lerp(P.red,redT,Math.min(1,dt*3));P.sk.color.copy(P.skin0).lerp(new THREE.Color(0xff5a4a),P.red*.45);
+ P.head.rotation.z=m==='drunk'?Math.sin(t*1.7)*.18:0;P.head.rotation.x=sad?.35:P.talkT>0?Math.sin(t*9)*.05:0;P.hip.rotation.z=m==='drunk'?Math.sin(t*1.3)*.06:0;
+ if(m==='rage')P.g.position.x+=Math.sin(t*60)*.004;
+ if(m==='lose'){if(!P.sweat){const s=new THREE.Mesh(SPH,new THREE.MeshStandardMaterial({color:0x7ad8ff,transparent:true,opacity:.85}));s.scale.set(.03,.05,.03);s.position.set(.17,.1,.1);P.head.add(s);P.sweat=s}}
+ /* 말풍선 위치 */
+ if(P.bub){const hp=new THREE.Vector3();P.head.getWorldPosition(hp);hp.y+=.42*P.g.scale.y;const sp=toScreen(hp);P.bub.style.display=sp.on?'block':'none';P.bub.style.left=sp.x+'px';P.bub.style.top=sp.y+'px';P.bubT-=dt;if(P.bubT<=0){P.bub.remove();P.bub=null}}}
+function say(P,t,o={}){if(P.bub)P.bub.remove();const d=document.createElement('div');d.className='bub'+(o.me?' me':'')+(o.angry?' angry':'');d.innerHTML=(o.who?`<span class="who">${esc(o.who)}</span>`:'')+esc(t);document.body.appendChild(d);P.bub=d;P.bubT=o.dur||Math.max(3.5,t.length*.11+2);P.talkT=Math.min(4,t.length*.07+.5);if(!o.me&&!o.quiet)for(let i=0;i<Math.min(6,t.length/4);i++)tone(300+Math.random()*200*(P.o.kid?2:1),.04,.025,'square',i*.07)}
+
+/* ===== data: 진상 도감 (전부 가상 캐릭터) ===== */
+/* weak: 이 말빨에 약함(크리티컬) · res: 이 말빨은 잘 안 먹힘 */
+const JIN=[
+ {id:'banmal',nm:'반말 아저씨',emo:'🧔',day:1,hp:100,weak:'멘탈',res:'센스',look:{top:0x5a4a3a,bottom:0x3a3a3a,hair:'bald',hairCol:0x2a2420,fat:1,skin:0xe8b890},
+  persona:'50대 아저씨. 처음 보는 알바생한테 무조건 반말하고 "학생"이라 부름. 봉투 공짜로 달라, 빨리빨리 하라고 재촉. 상대가 끝까지 침착하게 존댓말로 응대하면 머쓱해짐.',
+  open:['야 학생! 봉투 하나 그냥 줘. 공짜지?','어이 학생, 이거 얼마야? 빨리빨리 좀 하자.','학생! 담배 하나. 아 그거 있잖아 그거!'],
+  atk:['요즘 애들은 말을 왜 이렇게 길게 해?','내가 너만 할 때는 말이야~','학생이 어른한테 말대꾸야?'],
+  hit:['어… 어 그래 뭐…','흠흠, 알았어 알았어.','아니 내 말은 그게 아니라…'],miss:['뭐라는 거야 학생?','허허 참 나 원.','그러니까 빨리 달라고!'],crit:['…아, 네. 제가 실례했네요.','어… 존댓말 쓰니까 할 말이 없네…','허… 요즘 알바생 무섭네.'],
+  lose:['알았어요… 봉투값 낼게요. 수고하세요…','(머쓱) 다음엔… 존댓말 할게요.'],win:['그래 학생, 다음부턴 알아서 해!'],
+  chips:['고객님, 봉투는 100원입니다. 천천히 말씀해 주세요 😊','네 고객님~ 찾으시는 상품 이름 알려주시면 바로 찾아드릴게요','저 학생 아니고 이 매장 직원입니다, 고객님']},
+ {id:'friend',nm:'"사장이랑 친한" 손님',emo:'😎',day:1,hp:110,weak:'논리',res:'멘탈',look:{top:0x2a2a2a,bottom:0x1a1a1a,hair:'short',glasses:1,prop:'phone'},
+  persona:'30대. "나 여기 사장이랑 친해"를 무기로 할인, 외상, 유통기한 임박 상품 공짜를 요구. 진짜 사장한테 전화한다고 하면 당황함.',
+  open:['나 여기 사장이랑 친해~ 그냥 할인해 줘.','사장님이 나는 외상 된다고 했는데?','이거 폐기될 거 그냥 나 줘. 사장이랑 친하다니까?'],
+  atk:['어허, 사장님한테 이른다?','너 내일부터 안 나와도 될 수도 있어~','내가 한마디만 하면 끝이야.'],
+  hit:['아니… 그게 전화까진 좀…','어… 사장님 지금 바쁘실 거야.','음… 오늘은 그냥 낼게.'],miss:['내가 친하다니까 왜 못 믿어?','사장님 번호도 있어~','에이 융통성 좀!'],crit:['어?! 전화는 하지 마!!','…사실 친한 건 아니고 인사만 한 사이야.','아 진짜 전화하면 어떡해!'],
+  lose:['알았어, 정가 낼게… 사장님한테는 말하지 마.','(조용히 결제) …수고해요.'],win:['봐봐, 내 말이 맞지? 사장님 친구 대접 좀 해!'],
+  chips:['그럼 지금 사장님께 전화 드려서 확인해 볼게요!','포스에 할인 등록이 안 돼 있어서요. 정가 결제만 됩니다','친하시면 사장님께 직접 말씀드려 주세요~']},
+ {id:'oneplus',nm:'1+1 우기는 아주머니',emo:'👵',day:1,hp:105,weak:'논리',res:'센스',look:{top:0xc8508a,bottom:0x3a3a5a,hair:'perm',hairCol:0x3a2a20,prop:'bag',skin:0xeac0a0},
+  persona:'60대 아주머니. 행사 끝난 상품도 1+1이라고 우김. "지난주에 됐는데?", "저기 써 있잖아" 하면서 POP를 가리킴. 영수증·행사 기간을 정확히 짚으면 수긍.',
+  open:['이거 1+1이잖아! 하나 더 가져갈게~','지난주에 1+1이었는데 왜 오늘은 안 돼?','저기 POP에 써 있잖아, 2+1이라고!'],
+  atk:['아유 젊은 사람이 빡빡하게 구네~','우리 아들도 편의점 하는데 다 해 줘!','이거 하나 가지고 뭘 그래~'],
+  hit:['어머 그래? 끝났어?','아… 기간이 그렇구나.','흠, 그럼 저건 뭐야?'],miss:['아니 1+1 맞다니까!','에이 그냥 해 줘~','내가 눈이 나쁜 줄 알아?'],crit:['어머머 날짜가 어제까지였네…','아이고 내가 착각했네 호호','영수증 보니까 할 말이 없네~'],
+  lose:['알았어 알았어, 하나만 살게~ 친절하네 학생!','호호 미안해~ 다음 행사 때 올게!'],win:['거봐, 해 주니까 좋잖아~'],
+  chips:['행사 기간이 어제까지였어요. 포스 화면 보여드릴게요!','지금 1+1은 저쪽 우유 코너 상품이에요, 같이 가 보실래요?','POP가 안 떼어져 있었네요, 바로 떼겠습니다. 정가로만 돼요']},
+ {id:'expired',nm:'유통기한 환불러',emo:'🤢',day:2,hp:115,weak:'논리',res:'멘탈',look:{top:0x3a8a5a,bottom:0x2a2a2a,hair:'cap',capCol:0x2a2a2a},
+  persona:'20대 후반. 삼각김밥을 다 먹고 껍질만 들고 와서 유통기한 지났다며 환불 + 보상 요구. 산 시간·CCTV·포장지 날짜를 지적하면 말이 꼬임.',
+  open:['이거 유통기한 지났던데요? 다 먹고 알았어요. 환불해 주세요.','아까 산 김밥 상했어요. 보상금 주셔야죠?','배 아파 죽겠는데 이거 어떡할 거예요?'],
+  atk:['소비자원에 신고할 거예요!','이거 기사 나면 큰일 나요~','지금 저 무시하는 거예요?'],
+  hit:['어… 산 시간은 기억 안 나는데…','그, 그건 아니고…','음… CCTV까지는…'],miss:['그니까 환불이나 해 달라고요!','증거 여기 있잖아요, 껍질!','배 아프다니까요!'],crit:['아… 영수증 날짜가 어제네…','CCTV에 다른 가게 봉투 든 거 찍혔겠네…','…저 그냥 갈게요.'],
+  lose:['…제가 착각했나 봐요. 죄송합니다.','(껍질 들고 도망) 다신 안 와요!!'],win:['거봐요, 진작 환불해 줬어야죠.'],
+  chips:['영수증 보여주시면 구매 시간 확인하고 바로 처리해 드릴게요','포장지 날짜 보니 오늘 오전에 들어온 상품이에요','CCTV로 구매 시간 같이 확인해 보시겠어요?']},
+ {id:'coupon',nm:'쿠폰 7장 합치는 대학생',emo:'🎟',day:2,hp:95,weak:'센스',res:'논리',look:{top:0x8a3ad8,bottom:0x2a3a6a,hair:'short',hairCol:0x4a3020,glasses:1,prop:'phone',kid:0},
+  persona:'20살 대학생. 기프티콘 7장, 통신사 할인, 포인트, 쿠폰을 한 번에 겹쳐 쓰려고 함. 규정 설명하면 "그건 이상한데요?"라고 따짐. 재치 있게 받아치면 웃으면서 포기.',
+  open:['이 쿠폰 7장이랑 통신사 할인이랑 포인트 같이 써 주세요!','기프티콘 잔액이 120원씩 남은 게 7개인데 합쳐 주세요~','이거 할인 중복 되죠? 되는 거 다 해 주세요!'],
+  atk:['다른 지점은 해 주던데요?','앱에는 된다고 나와 있는데요?','계산 다시 해 주세요, 이상한데?'],
+  hit:['ㅋㅋ 아 그건 좀 억지였나…','앗 그건 생각 못 했네','흠… 그럼 3장만?'],miss:['아니 근데 이론상 되잖아요','규정은 바뀌라고 있는 거죠','다른 데선 되는데~'],crit:['ㅋㅋㅋㅋ 졌다 졌어','아 웃겨서 못 따지겠네 ㅋㅋ','형/누나 말 잘하시네요 ㅋㅋ'],
+  lose:['ㅋㅋ 알겠어요 그냥 한 장만 쓸게요!','인정 ㅋㅋ 다음에 또 올게요~'],win:['개이득~ 역시 따지면 되네 ㅋㅋ'],
+  chips:['고객님 이건 할인이 아니라 거의 마술이에요 ㅋㅋ 한 장만 돼요','쿠폰 7장 합치면 제 월급도 합쳐 주시는 거죠? ㅋㅋ','중복 할인은 포스가 거부해요. 포스랑 싸우실래요?']},
+ {id:'water',nm:'컵라면 물만 받는 손님',emo:'🍜',day:2,hp:90,weak:'센스',res:'논리',look:{top:0x2a6ad8,bottom:0x4a4a4a,hair:'short',hairCol:0x1a1a1a},
+  persona:'20대. 다른 가게에서 산 컵라면에 여기 뜨거운 물만 받고, 젓가락·단무지·휴지까지 챙겨 감. 당당함. 유머로 콕 찌르면 머쓱해서 뭐라도 하나 삼.',
+  open:['물만 좀 받을게요~ 젓가락도 좀 주세요.','아 컵라면은 다른 데서 샀어요. 물은 되죠?','단무지 좀 더 주세요. 휴지도요.'],
+  atk:['물 좀 쓰는 게 뭐 어때서요?','손님한테 너무하시네~','다른 편의점은 다 줘요.'],
+  hit:['어… 그럼 음료 하나 살게요','하하… 그렇네요','아 네…'],miss:['물값 받는 거 아니잖아요?','에이 인심 좀~','젓가락 하나에 뭘 그래요'],crit:['ㅋㅋ 졌습니다, 삼각김밥 하나 살게요','아 찔린다… 컵라면 여기서 하나 더 살게요','양심 찔려서 못 버티겠네 ㅋㅋ'],
+  lose:['죄송해요, 음료라도 하나 살게요!','(김밥 두 개 결제) 맛있게 먹을게요…'],win:['ㅎㅎ 물 잘 받아 갑니다~'],
+  chips:['물은 무료지만 제 마음은 유료예요 ㅋㅋ 김밥 하나 어떠세요?','컵라면 고향이 저쪽 가게면 거기 물이 그리울 텐데요?','젓가락은 저희 가게 컵라면 전용이에요 😊']},
+ {id:'card',nm:'카드 던지는 손님',emo:'💳',day:3,hp:110,weak:'센스',res:'멘탈',look:{top:0x1a1a1a,bottom:0x1a1a1a,hair:'short',glasses:1,big:1},
+  persona:'40대 정장 차림. 카드를 카운터에 휙 던지고 눈도 안 마주침. 비꼬기와 재치로 받아치면 민망해함.',
+  open:['(카드를 휙 던지며) 계산.','(카드 던짐) 빨리 해요, 바빠요.','(지갑째 던지며) 알아서 꺼내 써요.'],
+  atk:['서비스가 왜 이래?','내가 누군지 알아?','시간 없다고 했잖아.'],
+  hit:['…흠.','뭐, 그래요.','…알았어요.'],miss:['그래서 계산 언제 해?','말이 많네.','쯧.'],crit:['…크흠, 제가 좀 무례했네요.','(카드를 공손히 다시 내밈)','…죄송합니다.'],
+  lose:['(두 손으로 카드 건네며) …수고하세요.','다음엔 손으로 드릴게요…'],win:['빨리빨리 좀 해!'],
+  chips:['와 카드 던지기 국가대표세요? 근데 저 받기는 아마추어라 손으로 주세요 ㅎㅎ','카드가 날아와서 놀랐어요~ 다음엔 착륙시켜 주세요','계산은 공중이 아니라 카운터에서 해요 고객님 😊']},
+ {id:'drunk',nm:'새벽 취객',emo:'🍺',day:3,hp:120,weak:'멘탈',res:'논리',look:{top:0x8a3a3a,bottom:0x3a3a3a,hair:'short',hairCol:0x3a3a3a,prop:'can',skin:0xf0b898},mood:'drunk',
+  persona:'새벽 3시 만취한 40대. 같은 말 반복, 갑자기 인생 상담, 소주를 더 달라고 함. 규정 얘기는 안 통하고, 공감하고 꿀물·물을 권하면 순해짐.',
+  open:['어이~ 사장님! 소주 한 병 더! 히끅','내가 말이야… 오늘 회사에서… 히끅','여기 노래방이죠? 마이크 줘요 마이크!'],
+  atk:['너도 내 말 안 듣는구나… 흑','나 안 취했어!! 히끅','소주! 소주! 소주!'],
+  hit:['그래… 너 착하다…','음… 물? 물 좋지…','히끅… 고마워…'],miss:['뭐라는 거야~ 히끅','몰라 몰라 소주 줘!','법? 법이 밥 먹여 주냐!'],crit:['(울컥) 네가 내 마음을 알아주는구나…','꿀물… 꿀물 좋아… 고마워 친구…','(갑자기 숙연) 나 집에 갈게…'],
+  lose:['고맙다 친구야… 택시 불러 줘서… 히끅','(꿀물 들고 비틀비틀) 내일 또 올게~'],win:['역시 소주가 최고야~ 히끅!'],
+  chips:['오늘 많이 힘드셨죠… 꿀물 한 병 드릴게요, 이거 드시고 들어가세요','소주보다 시원한 물이 더 맛있을 시간이에요 😊','택시 불러 드릴까요? 집에서 가족분들 기다리세요']},
+ {id:'review',nm:'별점 1점 협박러',emo:'⭐',day:4,hp:115,weak:'센스',res:'멘탈',look:{top:0xf2f2f2,bottom:0x8a8a9a,hair:'long',hairCol:0x5a3a2a,prop:'phone'},
+  persona:'20대. 조금만 마음에 안 들어도 "리뷰에 다 쓸 거예요", "별점 1점"으로 협박. 동네 맘카페에도 올린다고 함. 재치 있게 받아치면 웃겨서 포기.',
+  open:['직원이 불친절하네요? 리뷰에 별점 1점 줄게요.','이거 동네 카페에 다 올릴 거예요~','사진 찍었어요. 리뷰 쓰면 이 가게 끝나요.'],
+  atk:['지금 녹음 중이에요~','팔로워들이 가만 안 있을걸요?','별점 0점은 없나?'],
+  hit:['헐 그렇게 나온다고?','…ㅋ 좀 웃기네','흠… 리뷰는 보류할게요'],miss:['그럼 리뷰 쓸게요~','말대꾸까지? 별점 깎일 거예요','캡처 완료~'],crit:['ㅋㅋㅋ 아 이건 리뷰에 칭찬으로 쓸게요','졌다… 별 다섯 개 줄게요 ㅋㅋ','이 직원 웃겨서 단골할래요'],
+  lose:['리뷰는… 좋게 써 줄게요 ㅎ','(조용히 별점 5점) 수고하세요~'],win:['리뷰 기대하세요~ 별 하나!'],
+  chips:['리뷰 쓰실 때 제 사진도 잘 나온 걸로 부탁드려요 ✌','별점 1점이면 제가 하나 더 드릴게요, 서비스로 ⭐','맘카페 회원님이시면 저희 엄마 친구일 수도 있어요 ㅎㅎ']},
+ {id:'id',nm:'신분증 안 보여주는 손님',emo:'🪪',day:4,hp:100,weak:'논리',res:'센스',look:{top:0x3a3a3a,bottom:0x2a3a6a,hair:'cap',capCol:0xd8302a,mask:1},
+  persona:'앳된 얼굴에 마스크 쓴 손님. 담배·술을 사려고 하면서 신분증은 집에 두고 왔다고 버팀. "나 성인인데 기분 나쁘네"라고 함. 법과 매장 규정을 짚으면 포기.',
+  open:['담배 한 갑이요. 신분증? 집에 두고 왔는데요.','맥주 4캔이요. 저 성인인데 왜 의심해요?','저 군대 다녀왔어요. 그냥 주세요.'],
+  atk:['동안인 게 죄예요?','기분 나쁘네 진짜~','다른 데는 그냥 줬는데요?'],
+  hit:['아… 그게 법이에요?','음… 모바일 신분증도 집에…','…알았어요.'],miss:['그냥 주면 되잖아요','동안이라 그래요 동안!','한 번만요~'],crit:['…네 사실 신분증 없어요','벌금이 그렇게 세요?! 그냥 갈게요','(마스크 고쳐 쓰고 조용히 나감)'],
+  lose:['…음료수나 살게요.','신분증 챙겨서 다시 올게요…'],win:['(담배 들고) 앗싸~'],
+  chips:['청소년 판매는 법으로 금지라 신분증 꼭 확인해야 해요. 모바일 신분증도 돼요!','저도 동안 소리 듣고 싶네요 😊 근데 신분증은 꼭 보여주셔야 해요','안 보여주시면 저랑 가게가 벌금 받아요. 이해 부탁드려요']},
+ {id:'call',nm:'통화하며 계산하는 손님',emo:'📱',day:5,hp:100,weak:'센스',res:'논리',look:{top:0xd8902a,bottom:0x2a2a2a,hair:'long',hairCol:0x1a1a1a,prop:'phone'},
+  persona:'30대. 큰 소리로 통화하면서 손짓으로만 주문. 직원 말 안 듣고 "아 잠깐만" 하고 다시 통화. 재치 있게 끼어들면 통화를 끊음.',
+  open:['(통화 중) 응 응 그래서~ (손으로 담배장 가리킴) 저거!','(통화 중) 아 잠깐만~ (손가락으로 V) 이거 두 개!','(통화 중) …봉투? 아 몰라 알아서 해요.'],
+  atk:['(통화 중) 아니 여기 직원이 자꾸 말 걸어~','쉿! 통화 중이잖아요.','(통화 중) 응 나 편의점인데 느려~'],
+  hit:['(통화) 야 잠깐만 끊어 봐','아… 네 뭐라고요?','흠… 미안해요'],miss:['(통화 계속) 응 응 그래서~','손으로 말했잖아요','(무시)'],crit:['(통화) 야 나중에 전화할게! …죄송해요 ㅋㅋ','ㅋㅋㅋ 통화 상대가 웃는대요','아 이건 인정, 끊었어요!'],
+  lose:['(전화 끊고) 죄송해요, 담배 몇 번이었죠?','네 이제 집중할게요 ㅎ'],win:['(통화 중) 응~ 다 샀어~'],
+  chips:['통화 상대분께 안부 전해 주세요~ 근데 몇 번 드릴까요? 😊','손가락 두 개는 두 개인가요, 브이인가요? ㅎㅎ','전화 끝나실 때까지 저도 여기 서서 기다릴게요~ (눈빛)']},
+ {id:'haggle',nm:'깎아 달라는 할아버지',emo:'👴',day:5,hp:95,weak:'멘탈',res:'논리',look:{top:0x6a5a4a,bottom:0x4a4a3a,hair:'bald',hairCol:0xc8c8c8,cap:1,capCol:0x6a5a4a,skin:0xe0b090},
+  persona:'80대 할아버지. 시장처럼 편의점에서도 깎아 달라고 함. "옛날엔 이거 50원이었어" 하며 정 많은 스타일. 따뜻하게 공감하면 웃으며 정가 냄.',
+  open:['이거 좀 깎아 줘~ 동네 사람끼리.','옛날엔 이게 50원이었는데 왜 이렇게 비싸?','덤으로 사탕 하나 넣어 줘~'],
+  atk:['요즘 젊은이들은 정이 없어…','시장 가면 다 깎아 주는데~','에잉 섭섭하네.'],
+  hit:['허허 그래그래','음… 그렇구먼','에잉 알았어'],miss:['깎아 달라니까~','정이 없구먼','옛날엔 말이야~'],crit:['허허 우리 손주 같구먼!','그래 그래, 수고 많네 청년','(주머니에서 사탕 꺼내 줌) 이거 먹어'],
+  lose:['정가로 낼게~ 다음에 또 오마!','허허 손주 생각나네. 수고하게~'],win:['허허 고맙네, 깎아 줘서!'],
+  chips:['할아버님 건강하시죠? 깎아드리진 못해도 봉투는 제가 꼼꼼히 싸 드릴게요','옛날 50원 얘기 더 해 주세요~ 대신 가격은 그대로예요 😊','다음 행사 때 오시면 1+1로 챙겨드릴게요, 할아버님']},
+ {id:'toilet',nm:'화장실 비번 요구 손님',emo:'🚻',day:6,hp:100,weak:'논리',res:'센스',look:{top:0x3a8a8a,bottom:0x2a2a2a,hair:'short',hairCol:0x2a1a10},
+  persona:'급한 30대. 아무것도 안 사고 화장실 비번만 계속 물어봄. 매장 화장실이 건물 공용/관리실 소관이라는 걸 논리적으로 설명하면 포기하고 대안을 들음.',
+  open:['화장실 비번 뭐예요? 급해요 급해!!','아 빨리요! 화장실!!!','비번 알려줘요, 아무것도 안 살 거지만!'],
+  atk:['사람이 급하다는데!!','이거 인권 문제예요!','으아아 급해!!'],
+  hit:['어… 관리실이요?','아 그럼 어디로…','으… 알았어요'],miss:['그니까 비번이요!!','설명은 됐고!!','으아아!!'],crit:['역 화장실이 1분 거리라고요? 감사합니다!!','(전력질주) 고마워요!!!','아 그런 거였구나, 죄송해요!!'],
+  lose:['(나중에 돌아와서) 아까 고마웠어요… 음료 하나 살게요','다녀왔어요… 생수 하나요 ㅎ'],win:['(비번 알아내고 질주)'],
+  chips:['저희 화장실은 건물 관리실 소관이라 비번이 없어요. 바로 옆 지하철역 화장실이 1분 거리예요!','급하시면 왼쪽으로 나가서 첫 번째 상가 2층이 개방 화장실이에요','죄송해요, 매장 규정상 구매 고객 전용이에요. 대신 가까운 곳 알려드릴게요']},
+ {id:'kids',nm:'라면 국물 테러 중딩들',emo:'🧒',day:6,hp:95,weak:'센스',res:'논리',look:{top:0x2a3a6a,bottom:0x2a3a6a,hair:'short',kid:1,hairCol:0x1a1a1a},
+  persona:'중학생 무리의 대장. 라면 국물을 테이블에 흘려 놓고 "저희가 안 그랬는데요?" 장난. 잔소리보다 재치 있는 농담에 약하고, 웃기면 같이 치우고 감. 대화는 순하고 귀엽게.',
+  open:['저희 안 흘렸는데요? 원래 저랬어요 ㅋㅋ','형/누나 이거 컵라면 국물 버리는 데 어디예요? (이미 흘림)','ㅋㅋㅋ 쟤가 흘렸어요 쟤가!'],
+  atk:['저희 손님인데요~','잔소리 노노~','ㅋㅋㅋㅋ'],
+  hit:['아… ㅋㅋ 네','헐 들켰다','쟤가 치울 거예요 ㅋㅋ'],miss:['ㅋㅋ 몰라요~','증거 있어요?','잔소리 그만~'],crit:['ㅋㅋㅋㅋ 아 형/누나 웃겨요 저희가 치울게요!','인정 ㅋㅋ 휴지 어디 있어요?','아 졌다 ㅋㅋ 깨끗하게 치우고 갈게요'],
+  lose:['(다 같이 닦으며) 죄송합니다~ ㅋㅋ','다음엔 안 흘릴게요! 안녕히 계세요~'],win:['ㅋㅋㅋ 도망쳐!!'],
+  chips:['국물이 혼자 걸어 나왔구나~ 그럼 휴지가 혼자 닦으러 갈 차례 ㅎㅎ','오 범인 찾기 게임이야? 이긴 사람이 닦기!','저 CCTV가 오늘의 MVP 뽑는대 ㅋㅋ 같이 닦자']},
+ {id:'influ',nm:'협찬 요구 인플루언서',emo:'🤳',day:7,hp:110,weak:'센스',res:'멘탈',look:{top:0xf2a0c8,bottom:0xf2f2f2,hair:'long',hairCol:0xd8b07a,prop:'phone'},
+  persona:'팔로워 10만이라고 주장하는 20대 인플루언서. 촬영하게 해 주고 공짜로 협찬해 달라고 함. "홍보 효과"를 강조. 재치 있는 역제안에 약함.',
+  open:['저 팔로워 10만인데 협찬해 주시면 홍보해 드릴게요~','여기서 먹방 찍어도 되죠? 음식은 공짜로요!','저 알아보시죠? 사진 한 장 찍어 드릴까요?'],
+  atk:['홍보 효과 엄청나요~','이 기회 놓치면 후회하실걸요?','다른 가게는 바로 해 줬는데~'],
+  hit:['음… 그건 생각 못 했네','어… 팔로워 수는 비밀이에요','흠 좀 웃기네'],miss:['협찬이 뭔지 모르시나 봐요','10만이라니까요?','라이브 켤까요?'],crit:['ㅋㅋㅋ 이거 그대로 콘텐츠로 올릴게요 (돈 내고)','완전 졌다 ㅋㅋ 정가로 사서 리뷰할게요','이 직원님 출연료 드려야겠는데요?'],
+  lose:['정가로 살게요~ 근데 영상엔 나와 주세요 ㅎㅎ','(결제하고 촬영) 사장님 대박 나세요~'],win:['협찬 감사해요~ 태그할게요!'],
+  chips:['저도 팔로워 10만 되면 협찬 받으러 갈게요! 오늘은 정가예요 😊','홍보 영상 찍어 주시면 제가 출연료는 깎아드릴게요 ㅋㅋ','10만 명이 한 개씩만 사도 대박이네요! 고객님도 한 개 사 주세요']}
+];
+const BOSS=[
+ {id:'b1',nm:'본사 갑질 점검관 (가상)',emo:'🕴',boss:1,hp:200,weak:'논리',res:'센스',look:{top:0x1a1a2a,bottom:0x1a1a2a,hair:'short',glasses:1,big:1},
+  persona:'본사에서 나왔다는 점검관. 청소 상태, 진열, 인사 각도, 유니폼까지 트집 잡고 "점수 깎는다"고 협박. 매뉴얼·체크리스트·근거를 대며 차분히 반박하면 무너짐.',
+  open:['본사 점검 나왔습니다. 인사 각도가 15도 부족하네요.','진열대에 먼지 있는 거 보이죠? 감점입니다.','유니폼 주름이 몇 개인지 세 보세요.'],
+  atk:['이러면 가맹 계약 재검토예요.','점수 0점 드릴까요?','본사 매뉴얼 안 읽었어요?'],
+  hit:['…체크리스트에 그런 항목이…','음… 그건 기록해 두죠.','흠, 일단 넘어갑니다.'],miss:['변명은 감점이에요.','그래서 매뉴얼 몇 페이지요?','태도 점수 마이너스.'],crit:['…매뉴얼 37페이지에 그렇게 나와 있네요.','점검표상 문제없음… 인정합니다.','(펜을 내려놓으며) 이 매장 우수 매장입니다.'],
+  lose:['…이번 점검 결과 「우수」입니다. 수고하셨어요.','(조용히 서류 정리) 본사에 칭찬 올리겠습니다.'],win:['점검 결과 「불량」. 다음 주에 또 옵니다.'],
+  chips:['매뉴얼 4장 인사 기준은 「고객이 편안한 각도」입니다. 근거 보여드릴까요?','진열대 청소 기록표 여기 있어요. 오늘 3번 했습니다','점검 항목 목록 먼저 주시면 하나씩 확인해 드릴게요']},
+ {id:'b2',nm:'동네 진상 연합 회장 (가상)',emo:'👑',boss:1,hp:240,weak:'센스',res:'논리',look:{top:0x8a1a1a,bottom:0x1a1a1a,hair:'perm',hairCol:0x1a1a1a,big:1,fat:1,glasses:1},
+  persona:'호계동 진상들의 우두머리. 반말, 1+1 우기기, 사장 친분, 리뷰 협박을 전부 섞어서 씀. 웃기고 기발한 받아치기에 가장 약하고, 이기면 진상들을 데리고 물러남.',
+  open:['내가 이 동네 진상 연합 회장이다! 1+1에 봉투 공짜에 사장 친구 할인!','우리 회원들이 리뷰 1점 테러 준비 중이야~','오늘 너 퇴근 못 할 줄 알아!'],
+  atk:['회원들아 와라!!','그 정도 말빨로는 어림없지!','진상의 길은 멀고도 험하다!'],
+  hit:['크윽… 제법이군','회원들이 웃고 있잖아!','이… 이 녀석!'],miss:['하하하 약하다!','그게 다냐!','진상 연합은 무적이다!'],crit:['크하하… 졌다! 내가 졌어!','회원들이 다 너한테 넘어갔어…','이런 말빨은 처음이야…!'],
+  lose:['좋다… 오늘부로 진상 연합 해산이다!! (정가 결제)','너 같은 알바는 처음이다. 단골 되마.'],win:['진상 연합 만세!!'],
+  chips:['회장님, 진상 연합 회비는 제가 1+1로 받아드릴게요 ㅋㅋ','연합 회원님들 다 들어오시면 오늘 매출 신기록이네요! 감사합니다','회장님 말씀 다 메모했어요. 사장님 친구 할인, 진상 연합 할인… 근데 둘 다 0%예요 😊']},
+ {id:'b3',nm:'건너편 대형 체인 점장 (가상)',emo:'🏢',boss:1,hp:260,weak:'멘탈',res:'센스',look:{top:0x2a6ad8,bottom:0x1a1a1a,hair:'short',glasses:1,vest:0x2a6ad8},
+  persona:'내 가게 건너편 대형 체인 편의점(가상) 점장. 손님 뺏기 위해 찾아와 도발: "너희 가게 곧 망해", "우리 쪽이 싸다". 흔들리지 않는 침착함과 자부심에 약함.',
+  open:['어이 사장님~ 우리 가게가 더 싸고 더 크던데?','이 동네 손님 다 우리 쪽으로 올 거예요~','폐업 세일은 언제 해요? 미리 알려줘요 ㅎㅎ'],
+  atk:['우리 가게 1+1이 두 배예요~','손님들이 그쪽 가게 좁대요.','곧 간판 내리겠네~'],
+  hit:['…흠, 단골이 그렇게 많아요?','어… 그건 좀 부럽네','…크흠'],miss:['말로는 못 이겨요~','숫자로 말하세요 숫자로','어차피 망할 텐데~'],crit:['…진심으로 동네 장사하는구나. 졌어요.','(조용히) 우리 직원들도 이런 마음이면 좋겠네…','…서로 잘해 봐요, 이웃 사장님.'],
+  lose:['좋은 라이벌이네요. 우리 가게도 열심히 할게요.','(악수) 동네 상권 같이 살려 봐요.'],win:['봐요~ 결국 큰 데가 이겨요!'],
+  chips:['저희는 크기 대신 단골 이름을 다 외워요. 그게 저희 무기예요','손님이 어디로 가든 행복하면 좋죠. 저희는 저희 할 일 할게요 😊','이웃 사장님 오신 김에 커피 한 잔 드릴게요. 동네 같이 살려요']}
+];
+const NORMAL=[{nm:'퇴근길 직장인',emo:'🧑‍💼',look:{top:0x3a4a6a,bottom:0x2a2a2a,hair:'short'}},{nm:'학원 끝난 고등학생',emo:'🎒',look:{top:0x2a2a5a,bottom:0x2a2a5a,hair:'short',kid:1}},{nm:'동네 주민',emo:'🙂',look:{top:0x8a6a4a,bottom:0x3a3a3a,hair:'perm'}},{nm:'택배 기사님',emo:'📦',look:{top:0x3a6a3a,bottom:0x2a2a2a,hair:'cap',capCol:0x3a6a3a}},{nm:'운동 끝난 손님',emo:'🏃',look:{top:0xd8302a,bottom:0x1a1a1a,hair:'short',cap:1}},{nm:'커플 손님',emo:'💑',look:{top:0xf2a0c8,bottom:0x2a3a6a,hair:'long'}}];
+const ITEMS=[['🍙 삼각김밥',1500],['🥤 콜라',2000],['🍜 컵라면',1800],['🍫 초콜릿',1200],['🥛 바나나우유',1700],['🍞 빵',2200],['🍦 아이스크림',2500],['☕ 캔커피',1600],['🍪 과자',1900],['🌭 핫바',2800],['💧 생수',1000],['🍱 도시락',4900]];
+const RANK=[['신입 야간 알바','🔰',11000],['주말 알바 리더','⭐',12500],['매니저','🎖',15000],['점장','🏅',19000],['사장님','👑',0]];
+
+/* ===== judge: 손님 반응 + 말빨 판정 (claude.ai에서는 AI, 나머지는 내장 엔진) ===== */
+const AI={s:null,ok:false,tried:false,fails:0};
+async function aiInit(){if(AI.tried)return;AI.tried=true;try{if(!window.claude||typeof window.claude.use!=='function'){await new Promise(r=>setTimeout(r,1500));if(!window.claude||typeof window.claude.use!=='function')return}
+ const s=await Promise.race([window.claude.use('sample'),new Promise(r=>setTimeout(()=>r(null),8000))]);if(s){AI.s=s;AI.ok=true;updHud()}}catch(_){}}
+const KW={
+ 논리:['규정','정책','원칙','법','영수증','cctv','씨씨티비','본사','매뉴얼','유통기한','날짜','기록','증거','신분증','경찰','112','약관','환불','교환','행사','기간','안내','규칙','위반','불가','안됩니다','안 됩니다','정해져','포스','금지','벌금','확인','시간','구매','결제','가격','정가','시스템','체크리스트','관리실','공용','전화','계약','조항','근거','페이지','기준','청소년','미성년','표시','라벨','바코드','재고','폐기','의무'],
+ 센스:['ㅋ','ㅎ','농담','차라리','오히려','대신','마술','국가대표','출연료','팔로워','범인','게임','mvp','착륙','고향','유료','무료지만','서비스로','월급','브이','안부','눈빛','혼자','걸어','연예인','방송','드립','진짜요?','설마','혹시','그럼','저도','사진','이벤트','이야','와 ','오 ','대박','ㄷㄷ','😊','😂','🤣','✌','⭐','🔥'],
+ 멘탈:['죄송','이해','불편','도와','천천히','괜찮','침착','진정','물 ','꿀물','드릴게요','드릴까요','감사','고객님','손님','마음','힘드','힘들','그러셨','알겠습니다','편안','건강','할아버','할머니','어머님','아버님','기다리','택시','가족','수고','고생','걱정','안전','따뜻','정성','꼼꼼','챙겨']};
+const RUDE=['씨발','시발','ㅅㅂ','ㅆㅂ','병신','ㅂㅅ','개새','존나','좆','꺼져','닥쳐','미친놈','미친년','지랄','ㅈㄹ','엿먹','개같','니애미','느금'];
+const CATIC={논리:'📜 논리',센스:'😎 센스',멘탈:'🧘 멘탈',보통:'💬 말빨',무례:'🤬 무례'};
+function grams(s){s=s.replace(/\s+/g,'');const o=new Set();for(let i=0;i<s.length-1;i++)o.add(s.slice(i,i+2));return o}
+function offJudge(J,text,B){const t=text.trim();const lo=t.toLowerCase();
+ if(t.length<2)return{dmg:1,cat:'보통',crit:false,mDmg:12,comment:'…뭐라고요?',reply:pick(J.miss)};
+ if(RUDE.some(w=>lo.includes(w)))return{rude:true,dmg:0,heal:10,cat:'무례',crit:false,mDmg:18,comment:'욕은 반칙! 손님 억지 회복',reply:pick(['지금 욕했어요?! 녹음했어요!','와… 손님한테 그게 할 소리예요?','본사에 바로 전화합니다!!','(당당) 거봐, 너도 진상이네!'])};
+ const sc={논리:0,센스:0,멘탈:0};for(const k in KW)for(const w of KW[k])if(lo.includes(w))sc[k]+=1;
+ if(/(요|니다|세요|까요|죠)[.!?~ 😊]*$/.test(t))sc.멘탈+=.6;if(/\d/.test(t))sc.논리+=.5;if(/[?？]/.test(t))sc.센스+=.4;if(/ㅋㅋ|ㅎㅎ/.test(t))sc.센스+=.8;
+ let cat='보통',top=0;for(const k in sc)if(sc[k]>top){top=sc[k];cat=k}if(top<.5)cat='보통';
+ const last=B.hist.filter(h=>h.r==='c').slice(-1)[0];let echo=0;if(last){const a=grams(last.t),b=grams(t);let n=0;for(const x of b)if(a.has(x))n++;echo=Math.min(3,n)}
+ const prev=B.hist.filter(h=>h.r==='p').slice(-2,-1)[0];let rep=false;if(prev){const a=grams(prev.t),b=grams(t);let n=0;for(const x of b)if(a.has(x))n++;rep=b.size>3&&n/b.size>.75}
+ const base=8+Math.min(t.length,70)*.18;const mult=cat===J.weak?1.9:cat===J.res?.55:cat==='보통'?.7:1.05;const crit=cat===J.weak&&(top>=2||Math.random()<.42);
+ let dmg=base*mult*(crit?1.4:1)*(1+echo*.12)*rnd(.9,1.1)*(B.buff[cat]||1);if(rep)dmg*=.3;dmg=Math.round(clamp(dmg,1,45));
+ const mDmg=crit?0:dmg>=20?4:dmg>=12?8:14;let reply=crit?pick(J.crit):dmg>=14?pick(J.hit):pick(J.miss);
+ if(!crit&&dmg>=12&&Math.random()<.4){const sn=t.replace(/\s+/g,' ').slice(0,12);reply=`"${sn}${t.length>12?'…':''}"? ${reply}`}
+ const comment=rep?'같은 말 반복은 잘 안 먹혀요':crit?`💥 약점 팩폭! (${CATIC[cat]})`:cat===J.res?`${CATIC[cat]} — 이 손님한텐 잘 안 먹혀요`:dmg>=18?`${CATIC[cat]} 제대로 들어감!`:dmg>=10?`${CATIC[cat]} 공격`:'약해요… 더 구체적으로!';
+ return{dmg,cat,crit,mDmg,comment,reply}}
+function aiPrompt(J,text,B){const H=B.hist.slice(-8).map(h=>(h.r==='p'?'알바생: ':'손님: ')+h.t).join('\n');
+ return `너는 한국 3D 게임 「말빨 편의점 24시」의 진상 손님 역할이자 말빨 배틀 심판이다.
+[손님] 이름: ${J.nm}
+성격·상황: ${J.persona}
+약점 말빨: ${J.weak} / 잘 안 먹히는 말빨: ${J.res}  (논리=규정·근거·증거·정확한 사실, 센스=재치·드립·역제안·유머, 멘탈=침착·공감·존댓말·배려)
+현재 억지 게이지: ${Math.max(0,Math.round(B.hp))}/${B.max}  (0이 되면 손님이 항복)
+[지금까지 대화]
+${H}
+[알바생이 방금 한 말]
+"${text.replace(/"/g,"'")}"
+
+할 일:
+1) reply: 손님으로서 알바생의 방금 말에 구체적으로 반응하는 대사. 한국어 구어체 1~2문장, 60자 이내, 웃기고 캐릭터답게. 욕설·혐오·성적 표현·폭력 묘사 금지. 알바생 말에서 단어를 집어서 받아치면 좋다.
+2) 판정: dmg(0~45 정수) = 알바생 말이 상황에 맞고 구체적이며 논리적이거나 웃기거나 배려 깊을수록 높게, 손님 약점이면 크게, 안 먹히는 종류면 작게, 성의 없거나 엉뚱하면 0~5. 같은 말 반복은 낮게.
+ cat: "논리"|"센스"|"멘탈"|"보통"|"무례" 중 하나. crit: 약점을 제대로 찔렀으면 true.
+ mDmg(0~25 정수) = 손님 대사가 알바생 멘탈을 깎는 정도(알바생 말이 약할수록 크게, crit이면 0~3).
+ rude: 알바생이 욕·모욕을 했으면 true (그때 dmg 0, mDmg 15 이상, 손님은 오히려 기세등등).
+ giveUp: 게이지 ${Math.max(0,Math.round(B.hp))}에서 dmg를 빼서 0 이하이거나 완전히 설득당했으면 true, 그러면 reply는 수긍·항복 대사(사과하고 정가 결제하거나 물러남).
+ comment: 심판 한 줄 평(15자 이내, 예: "💥 약점 팩폭!", "센스 굿", "근거가 약해요").
+JSON만 출력: {"reply":"","dmg":0,"cat":"보통","crit":false,"mDmg":0,"rude":false,"giveUp":false,"comment":""}`}
+async function judge(J,text,B){if(AI.ok&&AI.fails<3&&!B.offline){try{const ac=new AbortController();const to=setTimeout(()=>ac.abort(),16000);
+  const r=await AI.s.json(aiPrompt(J,text,B),{signal:ac.signal,modelTier:'default',cache:false});clearTimeout(to);
+  if(r&&typeof r.reply==='string'){const cat=['논리','센스','멘탈','보통','무례'].includes(r.cat)?r.cat:'보통';let dmg=clamp(Math.round(+r.dmg||0),0,45);if(r.rude)dmg=0;dmg=Math.round(dmg*(B.buff[cat]||1));AI.fails=0;
+   return{ai:true,reply:r.reply.slice(0,140),dmg,cat,crit:!!r.crit,mDmg:clamp(Math.round(+r.mDmg||0),0,25),rude:!!r.rude,heal:r.rude?8:0,giveUp:!!r.giveUp,comment:String(r.comment||CATIC[cat]).slice(0,30)}}}catch(e){AI.fails++;if(e&&e.code==='not_granted'){AI.ok=false;updHud()}}}
+ return offJudge(J,text,B)}
+
+/* ===== game: 근무 · 손님 · 말빨 배틀 · 계산 · 스토리 · 승진 · 내 가게 ===== */
+const S=Object.assign({day:1,money:0,rating:3,rank:0,wins:0,losses:0,best:0,store:'',loc:'',up:{},seen:{},log:[],tut:0},store.get('cvs_save',{}));
+function save(){store.set('cvs_save',S)}
+const G={mode:'title',t:0,cust:new Map(),nid:1,queue:[],spawnT:3,shift:null,battle:null,co:null,me:null,players:new Map(),mental:100,bossUsed:false,camYaw:0};
+const UPG=[['coffee','☕ 커피머신','일반 손님 팁 +50%',2000000],['cctv','📹 CCTV 고화질','📜 논리 말빨 +20%',3000000],['honey','🍯 꿀물 냉장고','🧘 멘탈 말빨 +20%',2500000],['joke','📚 개그 책','😎 센스 말빨 +20%',2500000],['alba','🧑‍🍳 알바 고용','일반 손님 계산 자동',6000000],['interior','✨ 인테리어','평점 회복 +, 손님 증가',5000000],['sign','💡 LED 간판','가게 이름 빛남, 팁 +',1500000]];
+function buff(){return{논리:S.up.cctv?1.2:1,멘탈:S.up.honey?1.2:1,센스:S.up.joke?1.2:1}}
+function rankNm(){return RANK[S.rank][1]+' '+RANK[S.rank][0]}
+
+/* ---------- HUD ---------- */
+function updHud(){if(G.mode==='title')return;const sh=G.shift;const h=sh?Math.min(6,Math.floor(sh.done/Math.max(1,sh.total)*8)):0;const clock=sh?String((22+h)%24).padStart(2,'0')+':'+(sh.done%2?'30':'00'):'--:--';
+ $('tl').innerHTML=`<div class="pill">🏪 ${esc(S.store||'호계 24')} · ${S.day}일차 · 🕙 ${clock}</div><div class="pill">${rankNm()} · ₩${S.money.toLocaleString()}</div><div class="pill">⭐ ${S.rating.toFixed(1)} · 🏆 ${S.wins}승 ${S.losses}패${sh?` · 손님 ${sh.done}/${sh.total}`:''}</div>`+(AI.ok?'<div class="pill" style="color:#7affb0">🤖 AI 손님 ON</div>':'');
+ $('tr').innerHTML=`<button class="btn dk" onclick="mpMenu()">👥 멀티${MP.on?' '+(MP.peers.size+1)+'명':''}</button><button class="btn dk" onclick="bookMenu()">📖</button><button class="btn dk" onclick="setMenu()">⚙</button>`}
+function setMenu(){modal(`<h2>⚙ 설정</h2><p>🔊 소리: ${store.get('cvs_mute',0)?'꺼짐':'켜짐'}</p><p>🤖 손님 대답: ${AI.ok?'AI(Claude)가 내 말을 읽고 대답':'내장 엔진(내 말의 단어를 보고 대답)'}${AI.ok?'':'<br><span style="font-size:12px;opacity:.7">claude.ai 링크로 열면 AI 손님이 켜져요</span>'}</p>`,[[store.get('cvs_mute',0)?'🔊 소리 켜기':'🔇 소리 끄기',()=>{store.set('cvs_mute',store.get('cvs_mute',0)?0:1)}],['🗑 처음부터 다시',()=>modal('<h2>정말요?</h2><p>저장된 진행이 다 지워져요.</p>',[['지우기',()=>{localStorage.removeItem('cvs_save');location.reload()},'rd'],['취소',null,'dk']])],['닫기',null,'dk']])}
+function bookMenu(){const all=[...JIN,...BOSS];modal(`<h2>📖 진상 도감</h2><p style="font-size:12px;opacity:.7">이긴 진상은 약점이 공개돼요</p>${all.map(J=>{const s=S.seen[J.id];return`<p>${J.emo} <b>${s?esc(J.nm):'???'}</b> ${s?`· 약점 <b style="color:#ffd23f">${s.w?J.weak:'?'}</b> · ${s.w||0}승 ${s.l||0}패`:''}</p>`}).join('')}`,[['닫기',null,'dk']])}
+
+/* ---------- 나 (알바생) ---------- */
+const COL=[[-1.3,5.7,-2.05,-.95],[-1.8,-.8,-5.8,-1.5],[-5.9,-4.9,1.4,6.2],[-3.3,-2.3,1.4,6.2],[-8.2,-6.9,-6,6],[.9,3.5,5,6.2],[-8,-1,7.1,7.8],[-1.3,5.7,-6.2,-5.15],[6.9,8.2,1.4,2.6],[7,8.2,5,6.2]];
+function blocked(x,z){if(x<-7.5||x>7.6||z<-5.1||z>7.6){if(!(z>7.4&&x>3.9&&x<6.1&&W.doorOpen>.5))return true}for(const c of COL)if(x>c[0]-.25&&x<c[1]+.25&&z>c[2]-.25&&z<c[3]+.25)return true;return false}
+function meTick(dt){const P=G.me;if(!P)return;let mx=0,mz=0;const busy=G.battle&&G.battle.owner===MP.myId||G.co&&G.co.owner===MP.myId||modalOpen||typing;
+ if(!busy){if(keys.has('KeyW')||keys.has('ArrowUp'))mz-=1;if(keys.has('KeyS')||keys.has('ArrowDown'))mz+=1;if(keys.has('KeyA')||keys.has('ArrowLeft'))mx-=1;if(keys.has('KeyD')||keys.has('ArrowRight'))mx+=1;mx+=JOY.x;mz+=JOY.y}
+ const L=Math.hypot(mx,mz);if(L>.1){mx/=Math.max(1,L);mz/=Math.max(1,L);const sp=3.2*dt;const cy=Math.cos(G.camYaw),sy=Math.sin(G.camYaw);const wx=-mz*sy-mx*cy,wz=-mz*cy+mx*sy;
+  const nx=P.g.position.x+wx*sp,nz=P.g.position.z+wz*sp;if(!blocked(nx,P.g.position.z))P.g.position.x=nx;if(!blocked(P.g.position.x,nz))P.g.position.z=nz;P.g.rotation.y=Math.atan2(wx,wz);P.spd=3}else P.spd=0;
+ P.path.length=0}
+function myReg(){const p=G.me.g.position;let best=-1,bd=1.6;W.regs.forEach((R,i)=>{const d=Math.hypot(p.x-R.x,p.z-R.z);if(d<bd){bd=d;best=i}});return best}
+
+/* ---------- 카메라 ---------- */
+const CAM={p:new THREE.Vector3(2,3,-6),l:new THREE.Vector3(2,1,0)};
+function camTick(dt){const P=G.me;let tp,tl;const B=G.battle||G.co;
+ if(G.mode==='title'){const a=G.t*.08;tp=new THREE.Vector3(Math.sin(a)*4+1,4.2,15+Math.cos(a)*2);tl=new THREE.Vector3(1,1.6,2)}
+ else if(B&&B.owner===MP.myId){const R=W.regs[B.reg];tp=new THREE.Vector3(R.x+1.25,2.45,R.z-2.05);tl=new THREE.Vector3(R.x-.1,1.45,R.cz)}
+ else if(P){const f=new THREE.Vector3(Math.sin(G.camYaw),0,Math.cos(G.camYaw));tp=P.g.position.clone().addScaledVector(f,-3.3).add(new THREE.Vector3(0,2.7,0));if(tp.z>7.3&&P.g.position.z<7.3)tp.z=7.3;tp.x=clamp(tp.x,-7.6,7.6);tp.z=clamp(tp.z,-5.75,12);tl=P.g.position.clone().addScaledVector(f,1.5).add(new THREE.Vector3(0,1.1,0))}
+ const k=Math.min(1,dt*4);CAM.p.lerp(tp,k);CAM.l.lerp(tl,k);camera.position.copy(CAM.p);if(shakeT>0){shakeT-=dt;camera.position.x+=(Math.random()-.5)*shakeT*.5;camera.position.y+=(Math.random()-.5)*shakeT*.5}camera.lookAt(CAM.l)}
+let drag=null;addEventListener('pointerdown',e=>{if(e.target.id==='c')drag={x:e.clientX,y0:G.camYaw}});addEventListener('pointermove',e=>{if(drag&&!(G.battle||G.co)){G.camYaw=drag.y0-(e.clientX-drag.x)*.006}});addEventListener('pointerup',()=>drag=null);
+
+/* ---------- 이벤트 (멀티 대비: 방장이 만들고 모두가 적용) ---------- */
+function emit(ev){apply(ev);if(MP.on&&MP.host)mpBroadcast({k:'ev',ev})}
+function apply(ev){const C=G.cust.get(ev.id);switch(ev.t){
+ case 'spawn':{const J=ev.jt==='n'?NORMAL[ev.ji]:ev.jt==='b'?BOSS[ev.ji]:JIN[ev.ji];const P=mkPerson(Object.assign({},J.look,ev.look||{}));P.g.position.set(ev.x,0,ev.z);P.speed=ev.sp||1.6;if(J.mood)setMood(P,J.mood);G.cust.set(ev.id,{id:ev.id,P,J,jt:ev.jt,state:'in',reg:-1,pat:ev.pat||70,items:ev.items});if(ev.door)SFX.door();break}
+ case 'path':if(C){C.P.path=ev.pts.map(p=>[p[0],p[1]]);C.P.face=ev.face;C.state=ev.st||C.state;if(ev.reg!=null)C.reg=ev.reg}break;
+ case 'say':if(C)say(C.P,ev.text,{who:ev.who,angry:ev.angry});else if(ev.pid!=null){const p=ev.pid===MP.myId?G.me:(G.players.get(ev.pid)||{}).P;if(p)say(p,ev.text,{me:true,who:ev.who})}break;
+ case 'mood':if(C)setMood(C.P,ev.m);break;
+ case 'rm':if(C){rmPerson(C.P);G.cust.delete(ev.id)}break;
+ case 'bstart':if(C){G.battle={id:ev.id,C,J:C.J,hp:ev.hp,max:ev.hp,reg:ev.reg,owner:ev.owner,turn:0,hist:[],timer:ev.tl,tl:ev.tl,busy:false,buff:buff()};C.state='battle';showBattle(true);if(ev.owner===MP.myId)G.mental=Math.min(100,G.mental+25);updBattle()}break;
+ case 'bhist':if(G.battle){G.battle.hist.push({r:ev.r,t:ev.text})}break;
+ case 'bres':if(G.battle){const B=G.battle;const C=B.C;B.hp=ev.hp;B.busy=false;B.turn++;B.timer=B.tl;const sp=toScreen(C.P.head.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,.3,0)));
+  if(ev.rude){popAt(sp.x,sp.y,'🤬 욕은 반칙','#ff7a7a');SFX.hurt();shake(.2)}else if(ev.dmg>0){popAt(sp.x,sp.y,(ev.crit?'💥 팩폭 -':'-')+ev.dmg,ev.crit?'#ffd23f':'#fff');if(ev.crit){SFX.crit();shake(.4);big('💥 '+ev.comment,1.2)}else SFX.hit()}
+  if(ev.assist)logLine(`🗣 ${ev.who} 훈수 -${ev.dmg}`);else if(ev.comment)logLine(`${ev.ai?'🤖 ':''}${ev.comment}`);
+  if(B.owner===MP.myId&&ev.mDmg>0){G.mental=Math.max(0,G.mental-ev.mDmg);const ms=toScreen(G.me.head.getWorldPosition(new THREE.Vector3()));popAt(ms.x,ms.y,'🧠 -'+ev.mDmg,'#7ad8ff');SFX.hurt()}
+  setMood(C.P,ev.crit?'shock':ev.dmg>=14?'sad':C.J.mood==='drunk'?'drunk':B.hp<B.max*.4?'angry':'rage');if(ev.reply)say(C.P,ev.reply,{who:C.J.emo+' '+C.J.nm,angry:!ev.crit&&ev.dmg<14});updBattle()}break;
+ case 'bend':if(G.battle&&G.battle.id===ev.id){showBattle(false);const owner=G.battle.owner;G.battle=null;if(owner===MP.myId)endBattleLocal(ev)}break;
+ case 'cstart':if(C){G.co={id:ev.id,C,reg:ev.reg,owner:ev.owner,items:ev.items,scanned:0,cig:ev.cig,bag:ev.bag,t:0};C.state='co';if(ev.owner===MP.myId)showCheckout()}break;
+ case 'cend':if(G.co&&G.co.id===ev.id){const o=G.co.owner;G.co=null;$('pan').style.display='none';if(o===MP.myId&&ev.pay){S.money+=ev.pay;save();SFX.coin();toast(`💰 +₩${ev.pay.toLocaleString()}${ev.tip?' (팁 포함)':''}`)}updHud()}break;
+ case 'shift':G.shift=ev.sh;updHud();break;
+ case 'big':big(ev.text,ev.s||1.6);break;
+ case 'toast':toast(ev.text);break;}}
+
+/* ---------- 근무(하루) ---------- */
+function startShift(){const d=S.day;const boss=d%7===0;const total=Math.min(10,5+Math.floor(d/3));const list=[];const pool=JIN.filter(J=>J.day<=Math.max(1,Math.ceil(d/1.3)));
+ for(let i=0;i<total-(boss?1:0);i++){const jin=Math.random()<Math.min(.75,.45+d*.03)||i===0;list.push(jin?{jt:'j',ji:JIN.indexOf(pick(pool))}:{jt:'n',ji:Math.floor(Math.random()*NORMAL.length)})}
+ if(boss){const bi=S.rank>=4&&Math.floor(d/7)%2===1?2:Math.floor(d/7-1)%2;list.push({jt:'b',ji:bi})}
+ G.queue=list;G.spawnT=2.5;G.bossUsed=false;G.mental=100;emit({t:'shift',sh:{day:d,total:list.length,done:0}});
+ emit({t:'big',text:`🌙 ${d}일차 야간 근무 시작${boss?' · ⚠ 오늘 보스 등장!':''}`,s:2.4});if(d===1&&!S.tut){S.tut=1;save();tutorial()}}
+function tutorial(){modal(`<h2>🔰 김 점장(가상)의 한마디</h2><p>어서 와요, 신입! 우리 <b>호계 24</b>는 손님이 착한데… 가끔 <b>진상</b>이 와요.</p><p>🗯 진상이 억지를 부리면 <b>직접 타자로 말빨</b>을 쳐서 받아쳐요. 손님이 내 말을 듣고 대답해요.</p><p>📜 <b>논리</b>(규정·영수증·증거) · 😎 <b>센스</b>(재치·드립) · 🧘 <b>멘탈</b>(침착·공감) — 손님마다 약점이 달라요. 약점을 찌르면 <b>💥 팩폭</b>!</p><p>🤬 욕하면 오히려 손님이 세져요. 📞 버튼은 하루 한 번 점장 지원.</p><p>WASD(폰은 왼쪽 조이스틱)로 움직이고, 손님이 오면 <b>카운터 안 계산대</b>로 가요.</p>`,[['알겠습니다! 💪',null]])}
+function spawnTick(dt){if(MP.on&&!MP.host)return;if(modalOpen&&!MP.on)return;const sh=G.shift;if(!sh||G.mode!=='play')return;const inside=[...G.cust.values()].filter(c=>c.state!=='out').length;G.spawnT-=dt;
+ if(G.queue.length&&G.spawnT<=0&&inside<(MP.on?3:2)){const q=G.queue.shift();const id=G.nid++;const sx=Math.random()<.5?-15:15;const J=q.jt==='n'?NORMAL[q.ji]:q.jt==='b'?BOSS[q.ji]:JIN[q.ji];
+  const items=Array.from({length:2+Math.floor(Math.random()*3)},()=>Math.floor(Math.random()*ITEMS.length));emit({t:'spawn',id,jt:q.jt,ji:q.ji,x:sx,z:15.6,sp:J.mood==='drunk'?1.1:1.6,pat:q.jt==='n'?55:80,items});
+  const br=Math.random()<.6?[[pick([-1.6,-4.1,-1.6]),rnd(2,5.5)]]:[];emit({t:'path',id,pts:[[5,10.2],[5,6.6],...br,[2.2,3.4]],st:'walk'});G.spawnT=rnd(6,11)-(S.up.interior?2:0)}
+ for(const C of G.cust.values()){
+  if(C.state==='walk'&&!C.P.path.length){const used=new Set([...G.cust.values()].filter(c=>c.reg>=0&&c.state!=='out').map(c=>c.reg));const fr=[0,1].filter(i=>!used.has(i)&&(i===0||MP.on||G.players.size>0||S.up.alba));if(fr.length){const r=fr[0];C.reg=r;emit({t:'path',id:C.id,pts:[[W.regs[r].x,.4],[W.regs[r].x,W.regs[r].cz]],face:PI,st:'q',reg:r})}}
+  if(C.state==='q'&&!C.P.path.length){C.state='wait';C.wt=0;const o=C.J.open?pick(C.J.open):pick(['계산이요~','이거 주세요','봉투 하나요']);emit({t:'say',id:C.id,text:o,who:C.J.emo+' '+C.J.nm,angry:!!C.J.open})}
+  if(C.state==='wait'){C.wt+=dt;const owner=regOwner(C.reg);if(owner!=null){if(C.jt==='n')startCheckout(C,owner);else startBattle(C,owner)}
+   else if(C.jt==='n'&&C.reg===1&&S.up.alba&&!MP.on){emit({t:'say',id:C.id,text:'(알바생이 계산해 줌) 감사합니다~'});const pay=C.items.reduce((s,i)=>s+ITEMS[i][1],0);S.money+=Math.round(pay*.2);custLeave(C,'happy');sh.done++;emit({t:'shift',sh})}
+   else if(C.wt>C.pat){emit({t:'say',id:C.id,text:C.jt==='n'?'아 왜 아무도 없어… 그냥 갈래요':'직원 어디 갔어?! 본사에 전화한다!',angry:true});S.rating=clamp(S.rating-.15,0,5);custLeave(C,'angry');sh.done++;emit({t:'shift',sh});toast('😤 손님이 기다리다 떠났어요 (평점 -)')}}}
+ if(!G.queue.length&&![...G.cust.values()].some(c=>c.state!=='out')&&G.mode==='play'&&sh.done>=sh.total)endShift()}
+function regOwner(r){const R=W.regs[r];const cand=[[MP.myId,G.me]];for(const[id,p]of G.players)cand.push([id,p.P]);for(const[id,P]of cand){if(!P)continue;if(G.battle&&G.battle.owner===id||G.co&&G.co.owner===id)continue;if(Math.hypot(P.g.position.x-R.x,P.g.position.z-R.z)<1.5)return id}return null}
+function custLeave(C,mood){C.state='out';C.reg=-1;emit({t:'mood',id:C.id,m:mood});const sx=C.P.g.position.x<3?-16:16;emit({t:'path',id:C.id,pts:[[C.P.g.position.x,.6],[5.2,1],[5,6.6],[5,10.2],[sx,15.6]],st:'out'});const id=C.id;setTimeout(()=>emit({t:'rm',id}),Math.max(6000,9000+(C.J.mood==='drunk'?6000:0)))}
+
+/* ---------- 말빨 배틀 ---------- */
+function startBattle(C,owner){const hp=Math.round(C.J.hp*(1+Math.min(.6,(S.day-1)*.04)));emit({t:'bstart',id:C.id,hp,reg:C.reg,owner,tl:C.J.boss?40:35});if(C.J.boss)emit({t:'big',text:`⚠ 보스: ${C.J.emo} ${C.J.nm}`,s:2.2})}
+function showBattle(on){$('battle').style.display=on?'block':'none';const mine=on&&G.battle&&G.battle.owner===MP.myId;$('mental').style.display=mine?'block':'none';$('inbar').style.display=on?'block':'none';
+ if(on){const B=G.battle;$('say').placeholder=mine?'말빨 입력… (엔터로 날리기)':'🗣 훈수 두기… (친구 배틀 지원)';$('bossBtn').style.display=mine?'':'none';
+  $('chips').innerHTML=mine?(B.J.chips||[]).map(c=>`<button class="chip" data-c="${esc(c)}">💡 ${esc(c)}</button>`).join('')+'<button class="chip" data-hide="1">💡 숨기기</button>':'';$('chips').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{$('say').value=b.dataset.c;$('say').focus()});$('chips').querySelectorAll('[data-hide]').forEach(b=>b.onclick=()=>$('chips').innerHTML='');
+  $('say').value='';if(!isTouch&&mine)setTimeout(()=>$('say').focus(),100)}else{$('say').blur()}}
+function updBattle(){const B=G.battle;if(!B)return;$('bName').textContent=`${B.J.emo} ${B.J.nm} · 억지 ${Math.max(0,Math.round(B.hp))}/${B.max}${S.seen[B.J.id]&&S.seen[B.J.id].w?' · 약점 '+B.J.weak:''}`;$('bHp').style.width=Math.max(0,B.hp/B.max*100)+'%';$('mHp').style.width=G.mental+'%';$('mTxt').textContent=Math.round(G.mental)}
+async function sendLine(){const t=$('say').value.trim();if(!t)return;$('say').value='';const B=G.battle;if(!B)return;const mine=B.owner===MP.myId;
+ if(!mine){if(MP.on)mpSend({k:'assist',text:t,who:MP.name});else hostAssist(MP.myId,t,MP.name);emit2say(MP.myId,t,'🗣 훈수');return}
+ if(B.busy)return;B.busy=true;$('sayBtn').disabled=true;if(MP.on&&!MP.host){mpSend({k:'line',text:t});return}hostLine(MP.myId,t)}
+function emit2say(pid,text,who){if(MP.on&&!MP.host)mpSend({k:'chat',text,who});else emit({t:'say',pid,text,who})}
+async function hostLine(pid,t){const B=G.battle;if(!B||B.owner!==pid)return;B.busy=true;emit({t:'say',pid,text:t,who:pid===MP.myId?MP.name:(G.players.get(pid)||{}).name});emit({t:'bhist',r:'p',text:t});
+ const C=B.C;const think=setTimeout(()=>{if(G.battle===B&&!C.P.bub)say(C.P,'…',{quiet:true,dur:20})},500);
+ const r=await judge(B.J,t,B);clearTimeout(think);if(G.battle!==B)return;let hp=B.hp-r.dmg+(r.heal||0);hp=Math.min(B.max,hp);if(r.giveUp)hp=Math.min(hp,0);
+ emit({t:'bres',hp,dmg:r.dmg,crit:r.crit,rude:r.rude,mDmg:r.mDmg,reply:hp<=0?'':r.reply,comment:r.comment,ai:r.ai});emit({t:'bhist',r:'c',text:r.reply});
+ if(hp<=0){const lose=r.ai&&r.giveUp?r.reply:pick(B.J.lose);setTimeout(()=>finishBattle(true,lose),700)}else if(pid===MP.myId?G.mental<=0:false){setTimeout(()=>finishBattle(false),900)}else if(B.turn>=8){setTimeout(()=>finishBattle(null),900)}}
+function hostAssist(pid,t,who){const B=G.battle;if(!B)return;const r=offJudge(B.J,t,B);const d=Math.round(r.dmg*.4);const hp=B.hp-d;emit({t:'bres',hp,dmg:d,crit:false,mDmg:0,reply:'',comment:'',assist:1,who});if(hp<=0)finishBattle(true,pick(B.J.lose))}
+function battleTick(dt){const B=G.battle;if(!B||B.busy)return;if(MP.on&&!MP.host){if(B.owner===MP.myId){B.timer-=dt;$('bTimer').style.width=Math.max(0,B.timer/B.tl*100)+'%'}return}
+ B.timer-=dt;$('bTimer').style.width=Math.max(0,B.timer/B.tl*100)+'%';if(B.timer<=0){B.timer=B.tl;const a=pick(B.J.atk);const md=16;emit({t:'bres',hp:B.hp,dmg:0,crit:false,mDmg:md,reply:a,comment:'⏰ 시간 초과! 손님 공격'});emit({t:'bhist',r:'c',text:a});if(B.owner===MP.myId&&G.mental<=0)finishBattle(false)}}
+function finishBattle(win,line){const B=G.battle;if(!B)return;const C=B.C;const sh=G.shift;
+ if(win===true){emit({t:'mood',id:C.id,m:'lose'});emit({t:'say',id:C.id,text:line||pick(C.J.lose),who:C.J.emo+' '+C.J.nm})}else if(win===false){emit({t:'mood',id:C.id,m:'smug'});emit({t:'say',id:C.id,text:pick(C.J.win),who:C.J.emo+' '+C.J.nm})}else{emit({t:'say',id:C.id,text:'에이… 됐어요 그냥 갈래요.',who:C.J.emo+' '+C.J.nm})}
+ const pay=win===true?Math.round((C.items||[0,1]).reduce((s,i)=>s+ITEMS[i][1],0)*(C.J.boss?3:1)+(C.J.boss?500000:60000+S.day*8000)):win===null?20000:0;
+ emit({t:'bend',id:C.id,win,pay,jid:C.J.id,boss:!!C.J.boss,turns:B.turn,owner:B.owner});setTimeout(()=>custLeave(C,win===true?'lose':win===false?'happy':'sad'),1800);sh.done++;emit({t:'shift',sh})}
+function endBattleLocal(ev){$('sayBtn').disabled=false;const sd=S.seen[ev.jid]=S.seen[ev.jid]||{w:0,l:0};
+ if(ev.win===true){S.wins++;sd.w++;S.money+=ev.pay;S.rating=clamp(S.rating+(ev.boss?.5:.12),0,5);if(ev.boss)S.bossWin=S.day;SFX.win();big(ev.boss?'👑 보스 격파!':'🏆 진상 퇴치!',1.6);toast(`💰 +₩${ev.pay.toLocaleString()} · ${ev.turns}턴 만에 퇴치`)}
+ else if(ev.win===false){S.losses++;sd.l++;S.rating=clamp(S.rating-.25,0,5);SFX.lose();big('😭 멘탈 붕괴…',1.6);toast('📞 점장: "괜찮아, 다음엔 약점을 노려 봐!"');G.mental=60}
+ else{S.money+=ev.pay;toast('🤷 무승부 · 손님이 그냥 갔어요')}save();updHud()}
+$('sayBtn').onclick=()=>sendLine();$('say').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();sendLine()}else if(e.key.length===1)SFX.type()});
+$('say').addEventListener('focus',()=>typing=true);$('say').addEventListener('blur',()=>typing=false);
+$('bossBtn').onclick=()=>{const B=G.battle;if(!B||B.owner!==MP.myId||B.busy)return;if(G.bossUsed){toast('📞 지원은 하루 한 번!');return}G.bossUsed=true;const who=S.rank>=4?'🧑‍🍳 알바 동생':'👨‍💼 김 점장(가상)';const ln=S.rank>=4?'사장님 제가 처리할게요! 고객님, 매장 규정상 안 됩니다!':'고객님, 제가 점장입니다. 규정대로 안내드린 게 맞습니다.';
+ if(MP.on&&!MP.host){mpSend({k:'boss',who,ln});return}hostBoss(who,ln)};
+function hostBoss(who,ln){const B=G.battle;if(!B)return;emit({t:'toast',text:`📞 ${who}: "${ln}"`});const hp=B.hp-38;emit({t:'bres',hp,dmg:38,crit:true,mDmg:0,reply:pick(B.J.hit),comment:'📞 지원 요청!'});if(hp<=0)setTimeout(()=>finishBattle(true),700)}
+
+/* ---------- 일반 손님 계산 ---------- */
+function startCheckout(C,owner){const cig=Math.random()<.3?1+Math.floor(Math.random()*48):0;emit({t:'cstart',id:C.id,reg:C.reg,owner,items:C.items,cig,bag:Math.random()<.5});if(cig)emit({t:'say',id:C.id,text:`그리고 담배 ${cig}번 하나요`,who:C.J.emo+' '+C.J.nm})}
+function showCheckout(){const co=G.co;const P=$('pan');co.t=0;const render=()=>{const left=co.items.length-co.scanned;const total=co.items.reduce((s,i)=>s+ITEMS[i][1],0);
+ P.innerHTML=`<div style="font:900 15px 'Noto Sans KR';margin-bottom:8px">🧾 ${esc(co.C.J.emo+' '+co.C.J.nm)} 계산 ${left?'· 상품을 눌러 삑!':''}</div><div style="display:flex;gap:6px;flex-wrap:wrap;max-width:420px">${co.items.map((i,k)=>`<button class="btn ${k<co.scanned?'dk':''}" data-k="${k}" ${k<co.scanned?'disabled':''}>${ITEMS[i][0]}<br><small>₩${ITEMS[i][1].toLocaleString()}</small></button>`).join('')}</div>`+
+ (co.cig&&!co.cigOk&&!left?`<div style="margin-top:10px;font-weight:800">🚬 담배 ${co.cig}번 찾기!</div><div style="display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin-top:6px">${Array.from({length:48},(_,n)=>`<button class="btn dk" style="padding:5px 0;font-size:11px" data-cig="${n+1}">${n+1}</button>`).join('')}</div>`:'')+
+ (!left&&(!co.cig||co.cigOk)?`<div style="margin-top:10px;font-weight:800">합계 ₩${total.toLocaleString()}</div><div class="row" style="display:flex;gap:6px;margin-top:8px"><button class="btn gr" data-pay="1">💳 카드 결제</button><button class="btn" data-pay="2">💵 현금 (거스름돈)</button></div>`:'');
+ P.style.display='block';P.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{co.scanned++;SFX.scan();render()});P.querySelectorAll('[data-cig]').forEach(b=>b.onclick=()=>{if(+b.dataset.cig===co.cig){co.cigOk=1;SFX.scan();render()}else{tone(200,.15,.08,'square');co.t+=3;toast('❌ 그거 아니에요~')}});
+ P.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>{const fast=co.t<(co.cig?12:7);const tip=fast?Math.round(total*(S.up.coffee?.3:.2)/100)*100+(S.up.sign?500:0):0;const pay=Math.round(total*.25)+tip;if(MP.on&&!MP.host)mpSend({k:'cdone',pay,tip,id:co.id});else hostCdone(co.id,pay,tip)})};render()}
+function hostCdone(id,pay,tip){const C=G.cust.get(id);if(!C)return;emit({t:'say',id,text:tip?'와 빠르다! 감사합니다~':'감사합니다~',who:C.J.emo+' '+C.J.nm});emit({t:'cend',id,pay,tip});S.rating=clamp(S.rating+(tip?.05:.02),0,5);custLeave(C,'happy');G.shift.done++;emit({t:'shift',sh:G.shift})}
+
+/* ---------- 근무 끝 · 승진 · 내 가게 ---------- */
+function endShift(){G.mode='summary';const wage=S.rank<4?RANK[S.rank][2]*8:0;S.money+=wage;const d=S.day;S.day++;save();updHud();
+ const promo=d%7===0;let msg=`<h2>🌅 ${d}일차 근무 끝!</h2><p>${S.rank<4?`💰 시급 ₩${RANK[S.rank][2].toLocaleString()} × 8시간 = ₩${wage.toLocaleString()}`:'👑 내 가게 매출은 손님마다 바로 들어왔어요'}</p><p>⭐ 평점 ${S.rating.toFixed(1)} · 🏆 누적 ${S.wins}승 ${S.losses}패 · 💰 ₩${S.money.toLocaleString()}</p>`;
+ if(promo&&S.rank<3){if(S.rating>=3&&S.bossWin===d){S.rank++;save();msg+=`<p style="color:#ffd23f;font-weight:900">🎉 승진! 이제 <b>${rankNm()}</b> (시급 ₩${RANK[S.rank][2].toLocaleString()})</p>`;SFX.win()}else msg+='<p>😓 이번 주는 승진 실패… (보스 격파 + 평점 3.0 이상 필요)</p>'}
+ if(promo&&S.rank===3&&S.bossWin===d&&S.rating>=3.4&&!S.store){modal(msg+'<p style="color:#ffd23f;font-weight:900">✨ 점장으로 보스까지 이겼어요… 이제 <b>내 가게</b>를 열 때!</p>',[['🏪 내 가게 오픈 →',openStore]]);return}
+ modal(msg,[['🌙 다음 근무 시작',()=>{G.mode='play';startShift()}],...(S.rank>=4?[['🛠 가게 업그레이드',()=>{upgMenu(true)},'dk']]:[])])}
+function openStore(){modal(`<h2>🏪 내 가게 오픈</h2><p>모은 돈 ₩${S.money.toLocaleString()} · 김 점장님이 축하금 ₩3,000,000을 줬어요!</p><p>가게 이름을 지어 주세요 (간판에 나와요)</p><input id="snm" maxlength="12" placeholder="예: BISHOP 24">`,[['다음 →',()=>{const v=($('snm').value||'').trim().slice(0,12)||'아지트 24';S.store=v;save();
+ modal(`<h2>📍 어디에 열까요?</h2><p>위치마다 손님 스타일이 달라요</p>`,[['🚦 호계 사거리 (손님 많음 · 진상도 많음)',()=>fin('호계 사거리')],['🏢 평촌 아파트 단지 앞 (아주머니·학생)',()=>fin('평촌 아파트 단지 앞')],['🌊 안양천 산책로 입구 (운동하는 손님·취객)',()=>fin('안양천 산책로')]])},'',true]],{focus:true});
+ function fin(loc){S.loc=loc;S.rank=4;S.money+=3000000;save();setStoreName(S.store);SFX.win();big(`🎉 「${S.store}」 그랜드 오픈!`,3);modal(`<h2>👑 사장님이 됐어요!</h2><p><b>${esc(S.store)}</b> · ${esc(loc)}</p><p>이제 시급 대신 손님마다 매출이 들어와요. 🛠 업그레이드로 가게를 키우고, 매주 보스(건너편 대형 체인 점장도!)를 물리치세요.</p><p>👥 멀티로 친구를 알바로 부를 수도 있어요.</p>`,[['🛠 업그레이드 보기',()=>upgMenu(true)],['🌙 첫 영업 시작',()=>{G.mode='play';startShift()},'dk']])}}
+function upgMenu(after){modal(`<h2>🛠 가게 업그레이드</h2><p>💰 ₩${S.money.toLocaleString()}</p>${UPG.map(([k,nm,ds,p])=>`<p>${S.up[k]?'✅':'⬜'} <b>${nm}</b> · ${ds} ${S.up[k]?'':`· ₩${p.toLocaleString()}`}</p>`).join('')}`,[...UPG.filter(u=>!S.up[u[0]]).map(([k,nm,ds,p])=>[`${nm} 구매`,()=>{if(S.money<p){toast('💸 돈이 모자라요');upgMenu(after);return}S.money-=p;S.up[k]=1;save();SFX.coin();toast(`✅ ${nm} 설치!`);upgMenu(after)}]),[after?'🌙 영업 시작':'닫기',()=>{if(after){G.mode='play';startShift()}},'dk']])}
+
+/* ---------- 타이틀 · 루프 ---------- */
+function showTitle(){const T=$('title');T.innerHTML=`<h1>말빨 편의점 24시</h1><div class="sub">🌙 호계동 야간 알바 · 진상을 <b>내 말빨</b>로 물리쳐라!</div>
+ ${S.day>1?`<div class="pill" style="margin-bottom:14px">${rankNm()} · ${S.day}일차 · ₩${S.money.toLocaleString()}${S.store?` · 🏪 ${esc(S.store)}`:''}</div>`:''}
+ <input id="nm" maxlength="10" placeholder="내 이름 (멀티에서 보여요)" value="${esc(store.get('cvs_name',''))}" style="border:2px solid #3a4560;background:#0b0f1a;color:#fff;border-radius:12px;padding:10px 14px;font:700 15px 'Noto Sans KR';text-align:center;margin-bottom:12px;user-select:text;-webkit-user-select:text">
+ <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button class="btn" id="go" style="font-size:18px;padding:12px 26px">${S.day>1?'▶ 이어서 근무':'▶ 첫 출근'}</button><button class="btn dk" id="goMp" style="font-size:16px;padding:12px 18px">👥 친구랑 같이</button></div>
+ <div style="margin-top:16px;font-size:12px;opacity:.65">${isTouch?'왼쪽 조이스틱 이동 · 말빨은 아래 입력창':'WASD 이동 · 드래그 카메라 · 말빨은 타자로 입력 후 엔터'}</div>`;
+ const nm=()=>{MP.name=($('nm').value||'').trim().slice(0,10)||'알바생';store.set('cvs_name',MP.name)};$('go').onclick=()=>{nm();startGame()};$('goMp').onclick=()=>{nm();startGame(true)}}
+function startGame(mp){ac();$('title').style.display='none';G.mode='play';if(!G.me){G.me=mkPerson({top:0xf2f2f2,bottom:0x2a2d36,vest:0x1d8a4a,hair:'short',hairCol:0x1a1410});G.me.g.position.set(1,0,-2.6);G.me.g.rotation.y=0;W.people.splice(W.people.indexOf(G.me),1)}
+ if(S.store)setStoreName(S.store);aiInit();updHud();if(isTouch){$('joy').style.display='block'}if(mp)mpMenu();else startShift()}
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;G.t+=dt;
+ if(G.mode!=='title'){meTick(dt);spawnTick(dt);battleTick(dt);if(G.co)G.co.t+=dt;mpTick(dt)}
+ for(const P of W.people)personTick(P,dt);if(G.me){personTick(G.me,dt)}for(const p of G.players.values())if(p.P){p.P.g.position.lerp(p.tp,Math.min(1,dt*10));p.P.g.rotation.y=p.ry;p.P.spd=p.spd;personTick(p.P,dt)}
+ doorTick(dt);camTick(dt);hintTick();renderer.render(scene,camera)}
+function hintTick(){const H=$('hint');if(isTouch&&G.mode!=='title')$('joy').style.display=(G.battle&&G.battle.owner===MP.myId)||G.co||modalOpen?'none':'block';if(G.mode!=='play'||G.battle&&G.battle.owner===MP.myId||G.co){H.style.display='none';$('act').style.display='none';return}const w=[...G.cust.values()].find(c=>c.state==='wait');if(w&&regOwner(w.reg)==null){H.style.display='block';H.textContent=`${w.J.emo} 손님이 ${w.reg+1}번 계산대에서 기다려요 → 카운터 안으로!`;
+ const P=G.me.g.position,R=W.regs[w.reg];if(Math.hypot(P.x-R.x,P.z-R.z)<4&&pressed.has('act')){G.me.g.position.set(R.x,0,R.z)}$('act').style.display=isTouch&&Math.hypot(P.x-R.x,P.z-R.z)<4?'block':'none'}else{H.style.display='none';$('act').style.display='none'}pressed.clear()}
+
+/* ===== mp: 친구랑 같이 (PeerJS, 최대 4명 · 같은 가게 동료 알바) ===== */
+const MP={on:false,host:false,peer:null,conns:new Map(),conn:null,peers:new Map(),myId:'me',name:store.get('cvs_name','알바생'),code:'',posT:0,nid:1};
+function loadPeer(cb){if(window.Peer)return cb();const urls=['https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];let i=0;const nx=()=>{if(i>=urls.length){toast('멀티 서버에 연결 못 했어요 · 인터넷 연결을 확인해요');return}const s=document.createElement('script');s.src=urls[i++];s.onload=()=>window.Peer?cb():nx();s.onerror=nx;document.head.appendChild(s)};nx()}
+function mpMenu(){if(MP.on){modal(`<h2>👥 멀티</h2><p>방 코드 <b style="font-size:24px;color:#ffd23f;letter-spacing:3px">${MP.code}</b></p><p>${[MP.name+(MP.host?' (방장)':''),...[...G.players.values()].map(p=>p.name)].map(esc).join(' · ')}</p><p style="font-size:12px;opacity:.7">계산대 2개 · 손님이 오면 가까이 있는 사람이 맡아요. 친구 배틀 중엔 입력창에 쓰면 🗣 훈수(지원 공격)!</p>`,[['나가기',()=>location.reload(),'rd'],['닫기',null,'dk']]);return}
+ modal(`<h2>👥 친구랑 같이 알바</h2><p>한 명이 방을 만들고, 친구들은 방 코드로 들어와요 (최대 4명). 같은 가게에서 계산대를 나눠 맡고, 서로 진상 배틀에 훈수를 둘 수 있어요.</p><p style="font-size:12px;opacity:.7">파일이나 GitHub 주소로 연 게임에서 잘 돼요. 손님 대답은 방장 화면 기준이에요.</p><input id="mpc" inputmode="numeric" maxlength="6" placeholder="방 코드 6자리 (들어갈 때)">`,[['🏠 방 만들기',mpHost],['🚪 들어가기',()=>mpJoin(($('mpc').value||'').trim())],['혼자 할게요',()=>{if(!G.shift)startShift()},'dk']],{focus:false})}
+function mpHost(){loadPeer(()=>{const code=String(Math.floor(100000+Math.random()*900000));const peer=new Peer('cvs24-'+code,{debug:0});MP.peer=peer;toast('방 만드는 중…');
+ peer.on('open',()=>{MP.on=true;MP.host=true;MP.code=code;MP.myId='h';modal(`<h2>🏠 방이 열렸어요</h2><p>방 코드</p><p style="font:400 44px 'Black Han Sans';color:#ffd23f;letter-spacing:6px;margin:4px 0">${code}</p><p>친구에게 알려 주고, 다 들어오면 근무 시작!</p>`,[['🌙 근무 시작',()=>{if(!G.shift)startShift()}]]);updHud()});
+ peer.on('error',e=>toast('멀티 오류: '+(e.type||e)));
+ peer.on('connection',c=>{c.on('open',()=>{if(MP.conns.size>=3){c.send({k:'full'});setTimeout(()=>c.close(),300);return}const pid='p'+(MP.nid++);MP.conns.set(pid,c);c.pid=pid;
+  c.send({k:'hello',pid,store:S.store,shift:G.shift,cust:[...G.cust.values()].filter(C=>C.state!=='out').map(C=>({id:C.id,jt:C.jt,ji:(C.jt==='n'?NORMAL:C.jt==='b'?BOSS:JIN).indexOf(C.J),x:C.P.g.position.x,z:C.P.g.position.z,state:C.state,reg:C.reg,items:C.items}))});
+  c.on('data',d=>hostRecv(pid,d));c.on('close',()=>{MP.conns.delete(pid);const p=G.players.get(pid);if(p){W.G.remove(p.P.g);G.players.delete(pid);toast(`👋 ${p.name} 나감`)}updHud()})})})})}
+function mpJoin(code){if(!/^\d{6}$/.test(code)){toast('방 코드 6자리를 넣어 주세요');mpMenu();return}loadPeer(()=>{const peer=new Peer(undefined,{debug:0});MP.peer=peer;toast('들어가는 중…');
+ peer.on('open',()=>{const c=peer.connect('cvs24-'+code,{reliable:true});MP.conn=c;c.on('open',()=>{MP.on=true;MP.host=false;MP.code=code;c.send({k:'join',name:MP.name})});c.on('data',clientRecv);c.on('close',()=>{toast('방장과 연결이 끊겼어요');MP.on=false;updHud()})});
+ peer.on('error',e=>toast(e.type==='peer-unavailable'?'그 방 코드는 없어요':'멀티 오류: '+(e.type||e)))})}
+function mpBroadcast(m){for(const c of MP.conns.values())try{c.send(m)}catch(_){}}
+function mpSend(m){if(MP.conn)try{MP.conn.send(m)}catch(_){}}
+function addMate(pid,name){if(G.players.has(pid))return G.players.get(pid);const P=mkPerson({top:0xf2f2f2,bottom:0x2a2d36,vest:0x1d8a4a,hair:pick(['short','long','perm','cap']),hairCol:pick([0x1a1410,0x5a3a20,0xd8b07a])});W.people.splice(W.people.indexOf(P),1);P.g.position.set(4.2,0,-2.6);const p={P,name,tp:P.g.position.clone(),ry:0,spd:0};G.players.set(pid,p);
+ const tag=sign(name,1.4,.3,{bg:'#1d8a4a'});tag.position.y=2.2;P.g.add(tag);return p}
+function hostRecv(pid,d){const c=MP.conns.get(pid);if(!c)return;
+ if(d.k==='join'){c.name=String(d.name||'친구').slice(0,10);addMate(pid,c.name);emit({t:'toast',text:`👋 ${c.name} 출근!`});updHud()}
+ else if(d.k==='pos'){const p=G.players.get(pid);if(p){p.tp.set(d.x,0,d.z);p.ry=d.ry;p.spd=d.spd}}
+ else if(d.k==='line')hostLine(pid,String(d.text).slice(0,120));
+ else if(d.k==='assist'){hostAssist(pid,String(d.text).slice(0,120),c.name)}
+ else if(d.k==='chat')emit({t:'say',pid,text:String(d.text).slice(0,120),who:d.who||c.name});
+ else if(d.k==='boss'){if(G.battle&&G.battle.owner===pid)hostBoss(d.who,d.ln)}
+ else if(d.k==='cdone'){if(G.co&&G.co.owner===pid&&G.co.id===d.id)hostCdone(d.id,Math.min(+d.pay||0,60000),Math.min(+d.tip||0,20000))}}
+function clientRecv(d){
+ if(d.k==='full'){toast('방이 꽉 찼어요 (4명)');return}
+ if(d.k==='hello'){MP.myId=d.pid;if(d.store)setStoreName(d.store);G.shift=d.shift;for(const c of d.cust){apply({t:'spawn',id:c.id,jt:c.jt,ji:c.ji,x:c.x,z:c.z,items:c.items});const C=G.cust.get(c.id);if(C){C.state=c.state;C.reg=c.reg}}G.mode='play';toast('✅ 들어왔어요! 계산대 쪽으로 가 봐요');updHud();return}
+ if(d.k==='ev'){const ev=d.ev;if(ev.t==='bstart'&&ev.owner!==MP.myId){}apply(ev);if(ev.t==='endshift')clientEnd(ev);return}
+ if(d.k==='pos'){for(const q of d.ps){if(q[0]===MP.myId)continue;const p=addMate(q[0],q[5]);p.tp.set(q[1],0,q[2]);p.ry=q[3];p.spd=q[4]}}}
+function clientEnd(ev){const wage=S.rank<4?RANK[S.rank][2]*8:0;S.money+=wage;save();modal(`<h2>🌅 근무 끝!</h2><p>💰 시급 ₩${wage.toLocaleString()} 받았어요 · 지금 ₩${S.money.toLocaleString()}</p><p>방장이 다음 근무를 시작하면 이어져요.</p>`,[['확인',null]]);updHud()}
+function mpTick(dt){if(!MP.on)return;MP.posT-=dt;if(MP.posT>0)return;MP.posT=.1;const g=G.me.g;
+ if(MP.host){const ps=[['h',g.position.x,g.position.z,g.rotation.y,G.me.spd,MP.name]];for(const[pid,p]of G.players)ps.push([pid,p.tp.x,p.tp.z,p.ry,p.spd,p.name]);mpBroadcast({k:'pos',ps})}
+ else mpSend({k:'pos',x:g.position.x,z:g.position.z,ry:g.rotation.y,spd:G.me.spd})}
+{const _es=endShift;endShift=function(){if(MP.on&&MP.host)mpBroadcast({k:'ev',ev:{t:'endshift'}});_es()}}
+
+buildWorld();showTitle();requestAnimationFrame(loop);
+
+</script>
+</body>
+</html>
